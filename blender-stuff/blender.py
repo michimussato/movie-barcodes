@@ -1,3 +1,62 @@
+# Had no effect:
+# Todo:
+#  - [x] prepend ayon_core and try again
+#        - [x] tested
+#        - [ ] working
+
+# ayon_core = "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core"
+# ayon_python_paths = [
+#     "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/vendor/python",
+#     "/data/share/tools/AYON-deps/addons/aftereffects_0.3.7",
+#     "/data/share/tools/AYON-deps/addons/applications_1.4.6",
+#     "/data/share/tools/AYON-deps/addons/ayon_ocio_1.2.2",
+#     "/data/share/tools/AYON-deps/addons/ayon_third_party_1.4.0",
+#     "/data/share/tools/AYON-deps/addons/blender_1.1.9",
+#     "/data/share/tools/AYON-deps/addons/celaction_0.2.5",
+#     "/data/share/tools/AYON-deps/addons/cinema4d_0.2.0",
+#     "/data/share/tools/AYON-deps/addons/clockify_0.2.2",
+#     "/data/share/tools/AYON-deps/addons/core_1.9.12",
+#     "/data/share/tools/AYON-deps/addons/deadline_0.7.3",
+#     "/data/share/tools/AYON-deps/addons/equalizer_0.2.1",
+#     "/data/share/tools/AYON-deps/addons/flame_1.4.3",
+#     "/data/share/tools/AYON-deps/addons/fusion_0.4.2",
+#     "/data/share/tools/AYON-deps/addons/harmony_0.5.4",
+#     "/data/share/tools/AYON-deps/addons/hiero_0.6.3",
+#     "/data/share/tools/AYON-deps/addons/houdini_0.10.7",
+#     "/data/share/tools/AYON-deps/addons/kitsu_1.2.7",
+#     "/data/share/tools/AYON-deps/addons/marvelous_designer_1.1.3",
+#     "/data/share/tools/AYON-deps/addons/max_0.5.1",
+#     "/data/share/tools/AYON-deps/addons/maya_0.6.12",
+#     "/data/share/tools/AYON-deps/addons/mocha_1.1.0",
+#     "/data/share/tools/AYON-deps/addons/motionbuilder_0.2.1",
+#     "/data/share/tools/AYON-deps/addons/nuke_0.4.15",
+#     "/data/share/tools/AYON-deps/addons/openrv_1.2.3",
+#     "/data/share/tools/AYON-deps/addons/photoshop_0.4.7",
+#     "/data/share/tools/AYON-deps/addons/premiere_0.2.3",
+#     "/data/share/tools/AYON-deps/addons/resolve_0.6.3",
+#     "/data/share/tools/AYON-deps/addons/silhouette_0.2.2",
+#     "/data/share/tools/AYON-deps/addons/sitesync_1.3.2",
+#     "/data/share/tools/AYON-deps/addons/slack_1.3.1",
+#     "/data/share/tools/AYON-deps/addons/substancedesigner_0.2.1",
+#     "/data/share/tools/AYON-deps/addons/substancepainter_0.3.6",
+#     "/data/share/tools/AYON-deps/addons/timers_manager_0.2.0",
+#     "/data/share/tools/AYON-deps/addons/traypublisher_0.4.5",
+#     "/data/share/tools/AYON-deps/addons/tvpaint_0.4.3",
+#     "/data/share/tools/AYON-deps/addons/unreal_0.4.0",
+#     "/data/share/tools/AYON-deps/addons/zbrush_0.4.1",
+#     "/data/share/tools/AYON-deps/dependency_packages/ayon_2609041250_linux-rocky9.zip/dependencies",
+# ]
+#
+# import sys
+#
+# if ayon_core not in sys.path:
+#     sys.path.insert(0, ayon_core)
+#
+# for p in ayon_python_paths:
+#     if p in sys.path:
+#         continue
+#     sys.path.append(p)
+
 import os
 import pathlib
 import bpy
@@ -79,17 +138,34 @@ if OVERRIDE_LOOM_OUTPUT_PATHS:
     )
 
     bpy.data.scenes["Scene"].render.filepath = \
-        render_root.joinpath(f"{movie_night_project}/LineArt/api_022-01_192_0001.exr").as_posix()  # Todo: change the file name after test
+        render_root.joinpath(
+            "LineArt",
+            "api_022-01_192_0001.exr",
+        ).as_posix()  # Todo: change the file name after test
     bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.AND"].base_path = \
-        render_root.joinpath(f"{movie_night_project}/AnD/").as_posix()
+        render_root.joinpath(
+            "AnD",
+        ).as_posix()
     bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.POSTER"].base_path = \
-        render_root.joinpath(f"{movie_night_project}/Poster/").as_posix()
+        render_root.joinpath(
+            "Poster",
+        ).as_posix()
 
 # set the texture file paths in the texture nodes
 # for node in nodes:
 for node, texture_path in texture_set.items():
     assert texture_path.exists(), "Texture file %s does not exist" % texture_path.as_posix()
     bpy.data.images[node].filepath = texture_path.as_posix()
+
+# Disable Text Texture Switches so that we always
+# use the provided textures from the generic texture nodes
+# Todo
+#  - [ ] we could also just set a dummy texture to the generic nodes
+#        and override their values here. Let's do that later.
+bpy.data.scenes["Scene"].node_tree.nodes["Switch.AYON_DISABLE"].check = False
+bpy.data.scenes["Scene"].node_tree.nodes["Switch.AYON_BARCODE"].check = False
+bpy.data.scenes["Scene"].node_tree.nodes["Switch.AYON_POSTER"].check = False
+bpy.data.scenes["Scene"].node_tree.nodes["Switch.AYON_DATE"].check = False
 
 bpy.ops.render.image_sequence(
     frames=str(frames),
