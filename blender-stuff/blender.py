@@ -162,7 +162,7 @@ for node, texture_path in texture_set.items():
 # Todo
 #  - [ ] we could also just set a dummy texture to the generic nodes
 #        and override their values here. Let's do that later.
-bpy.data.scenes["Scene"].node_tree.nodes["Switch.AYON_DISABLE"].check = False
+bpy.data.scenes["Scene"].node_tree.nodes["Switch.AYON_SCREENSHOT"].check = False
 bpy.data.scenes["Scene"].node_tree.nodes["Switch.AYON_BARCODE"].check = False
 bpy.data.scenes["Scene"].node_tree.nodes["Switch.AYON_POSTER"].check = False
 bpy.data.scenes["Scene"].node_tree.nodes["Switch.AYON_DATE"].check = False
