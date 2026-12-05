@@ -9,7 +9,10 @@
   * [NixOS (WIP)](#nixos-wip)
 * [ffmpeg to Gif](#ffmpeg-to-gif)
   * [Single Pass](#single-pass)
-  * [Multi Pass](#multi-pass)
+  * [~~Multi Pass~~](#multi-pass)
+    * [Create Palette](#create-palette)
+    * [Create Gif](#create-gif)
+  * [WebM autoplay](#webm-autoplay)
   * [MP4 to Gif](#mp4-to-gif)
 * [Subtitiles](#subtitiles)
   * [The Wolf of Wall Street](#the-wolf-of-wall-street)
@@ -236,6 +239,16 @@ Resources:
 - [x] Tested
 - [x] Working
 
+> [!TIP]
+>
+> Use `gif` for Signal.
+
+> [!NOTE]
+>
+> Dithering:
+> `-sws_dither` a_dither
+> - https://ffmpeg.org/ffmpeg-scaler.html
+
 ```shell
 MOVIE_NIGHT_PROJECT="BadSanta"
 #INPUT="/data/share/projects/ayon/MovieNight/shot/publish/render/renderRendering${MOVIE_NIGHT_PROJECT}/hero/MoN_shot_renderRendering${MOVIE_NIGHT_PROJECT}_hero.*.png"
@@ -254,23 +267,94 @@ ffmpeg \
     -framerate 24 \
     -pattern_type glob \
     -i "$(echo ${INPUT} | rev | sed "s/[0-9]\{4\}/*/" | rev)" \
-    -y "${OUTPUT}"
-
+    -sws_dither a_dither \
+    -y \
+    "${OUTPUT}"
 ```
 
-## Multi Pass
+## ~~Multi Pass~~
 
-- [ ] tested
-- [ ] working
+- [x] tested
+- [x] working
+- [ ] ~~beneficial: not really; use `a_dither` in single pass~~
+
+1st pass
+- https://www.mpegflow.com/recipes/create-gif-from-video
+- scale: the resolution of the palette image? No
+
+### Create Palette
 
 ```shell
 ffmpeg \
+    -pattern_type glob \
+    -i "$(echo ${INPUT} | rev | sed "s/[0-9]\{4\}/*/" | rev)" \
+    -vf "fps=24,palettegen=stats_mode=full" \
+    -y \
+    ./2-pass/palette.png
+```
+
+### Create Gif
+
+- https://salivity.github.io/ffmpeg/article/f-fmpeg-paletteuse-dither-options-guide
+- https://ffmpeg.org/ffmpeg-filters.html#paletteuse
+
+```shell
+ffmpeg \
+    -pattern_type glob \
+    -i "$(echo ${INPUT} | rev | sed "s/[0-9]\{4\}/*/" | rev)" \
+    -i ./2-pass/palette.png \
+    -filter_complex "fps=24,scale=480:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=1:diff_mode=rectangle" \
+    -y \
+    ./2-pass/output_hq_bayer.gif
+
+
+a_dither
+```
+
+## WebM autoplay
+
+- [x] tested
+- [x] working
+- [x] beneficial
+
+> [!TIP]
+>
+> Use `webm` for presentation.
+
+- https://salivity.github.io/webm/article/how-to-create-a-seamless-web-m-loop-with-f-fmpeg
+- https://trac.ffmpeg.org/wiki/Encode/H.265
+- https://ffmpeg.party/tools/webm-from-image-sequence/
+
+- `pix_fmt`: `ffmpeg -hide_banner -pix_fmts | grep yuva420p`
+  - ```
+    Pixel formats:
+    I.... = Supported Input  format for conversion
+    .O... = Supported Output format for conversion
+    ..H.. = Hardware accelerated format
+    ...P. = Paletted format
+    ....B = Bitstream format
+    FLAGS NAME            NB_COMPONENTS BITS_PER_PIXEL BIT_DEPTHS
+    IO... yuva420p               4             20      8-8-8-8
+    IO... yuva420p9be            4             22      9-9-9-9
+    IO... yuva420p9le            4             22      9-9-9-9
+    IO... yuva420p10be           4             25      10-10-10-10
+    IO... yuva420p10le           4             25      10-10-10-10
+    IO... yuva420p16be           4             40      16-16-16-16
+    IO... yuva420p16le           4             40      16-16-16-16
+    ```
+
+```shell
+OUTPUT="/home/michael/Notes/Obsidian/Michael/Projects/Ap n Daun Movie Night/presentation/media/MoN_shot_renderRendering${MOVIE_NIGHT_PROJECT}.webm"
+
+ffmpeg \
     -framerate 24 \
     -pattern_type glob \
-    -i "/data/share/projects/ayon/MovieNight/shot/publish/render/renderRenderingMain/v004/MoN_shot_renderRenderingMain_v004.*.png" \
-    -i "/home/michael/Notes/Obsidian/Michael/Projects/Ap n Daun Movie Night/presentation/media/palette.png" \
-    -filter_complex "fps=24,scale=640:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" \
-    -y output_hq.gif
+    -i "$(echo ${INPUT} | rev | sed "s/[0-9]\{4\}/*/" | rev)" \
+    -c:v libvpx-vp9 \
+    -pix_fmt yuva420p \
+    -crf 30 \
+    -b:v 0 \
+    "${OUTPUT}"
 ```
 
 ## MP4 to Gif
