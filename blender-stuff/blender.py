@@ -219,18 +219,18 @@ def main(args):
 
     # Reduce samples and disable Denoiser
     # # Viewport
-    bpy.data.scenes["Scene"].cycles.use_preview_denoising = False
-    bpy.data.scenes["Scene"].cycles.preview_samples = 1
+    bpy.data.scenes["Scene"].cycles.use_preview_denoising = bool(int(os.environ["DENOISER_ENABLE"]))
+    bpy.data.scenes["Scene"].cycles.preview_samples = int(os.environ["SAMPLES"])
     # # Render
-    bpy.data.scenes["Scene"].cycles.use_denoising = False
-    bpy.data.scenes["Scene"].cycles.samples = 1
+    bpy.data.scenes["Scene"].cycles.use_denoising = bool(int(os.environ["DENOISER_ENABLE"]))
+    bpy.data.scenes["Scene"].cycles.samples = int(os.environ["SAMPLES"])
 
     # Disable Motion Blur
-    bpy.data.scenes["Scene"].render.use_motion_blur = False
+    bpy.data.scenes["Scene"].render.use_motion_blur = bool(int(os.environ["MOTION_BLUR_ENABLE"]))
 
     # Resolutiton Scale (Default 200%)
     # other values result in misalignment, but for testing ok.
-    bpy.data.scenes["Scene"].render.resolution_percentage = 50
+    bpy.data.scenes["Scene"].render.resolution_percentage = int(os.environ["RESOLUTION_PERCENTAGE"])
 
     # bpy.data.scenes["Scene"].frame_start =
     # bpy.data.scenes["Scene"].frame_end =

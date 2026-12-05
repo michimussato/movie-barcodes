@@ -35,7 +35,7 @@
     "UserName": "michael",
     "IncludeEnvironment": false,
     "UseJobEnvironmentOnly": false,
-    "Name": "Movie Night - rendering - 0_1001-1059_0 - Rendering - MoN_shot_rendering_v044_4-4-3.blend - testing - BadSanta_test_29",
+    "Name": "Movie Night - rendering - 0_1001-1059_0 - Rendering - MoN_shot_rendering_v044_4-4-3.blend - testing - BadSanta_test_30",
     "EnvironmentKeyValue0": "MOVIE_NIGHT_PROJECT=BadSanta",
     "EnvironmentKeyValue1": "BLENDER_USER_SCRIPTS=/home/michael/.local/share/AYON/addons/blender_1.1.9/ayon_blender/blender_addon",
     "EnvironmentKeyValue2": "AYON_SCREENSHOT=/data/share/projects/ayon/MovieNight/shot/publish/texture/textureBadSantaScreenshot/hero/MoN_shot_textureBadSantaScreenshot_hero.jpg",
@@ -47,7 +47,11 @@
     "EnvironmentKeyValue8": "MOVIE_NIGHT_BLEND_FILE=/data/share/projects/ayon/MovieNight/shot/publish/workfile/workfileRendering/hero/MoN_shot_workfileRendering_hero.blend",
     "EnvironmentKeyValue9": "SHELL=/bin/bash",
     "EnvironmentKeyValue10": "MOVIE_NIGHT_PY_SCRIPT=/data/share/projects/ayon/MovieNight/env.tmp.py",
-    "EnvironmentKeyValue11": "FLAKE_PROD_APP=github:michimussato/flake-prod#blender-4-4-3-app-xvfb"
+    "EnvironmentKeyValue11": "FLAKE_PROD_APP=github:michimussato/flake-prod#blender-4-4-3-app-xvfb",
+    "EnvironmentKeyValue12": "RESOLUTION_PERCENTAGE=200",
+    "EnvironmentKeyValue13": "SAMPLES=1",
+    "EnvironmentKeyValue14": "DENOISER_ENABLE=0",
+    "EnvironmentKeyValue15": "MOTION_BLUR_ENABLE=0"
   },
   "PluginInfo": {
     "Executable": "",
