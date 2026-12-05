@@ -57,9 +57,18 @@
 #         continue
 #     sys.path.append(p)
 
+# "Arguments": "/root/.nix-profile/bin/nix run ${FLAKE_PROD_APP} -- --background ${MOVIE_NIGHT_BLEND_FILE} --python-expr <QUOTE>import bpy;bpy.ops.render.image_sequence(frames=\"<STARTFRAME>-<ENDFRAME>\", isolate_numbers=False, render_silent=False, digits=4, render_preset='EMPTY')<QUOTE>",
+
+
 import os
 import pathlib
 import bpy
+import sys
+
+import argparse
+
+print("sys.argv = %s" % sys.argv)
+# ['/data/share/tools/blender-4.4.3-linux-x64/blender', '--python-use-system-env', '--enable-autoexec', '--verbose', '4', '--debug', '--debug-cycles', '--debug-ffmpeg', '--background', '/data/share/projects/ayon/MovieNight/shot/publish/workfile/workfileRendering/hero/MoN_shot_workfileRendering_hero.blend', '--python', '/data/share/projects/ayon/MovieNight/env.tmp.py', '--frame-start', '1001', '--frame-end', '1001', '--render-anim']
 
 
 # Enable Loom
@@ -69,111 +78,262 @@ import bpy
 # `bpy.ops.preferences.addon_enable(module="loom")` works fine though
 
 
-# Do we also have to disable it again?
-bpy.ops.preferences.addon_enable(module="loom")
+def parse_args(args):
+    parser = argparse.ArgumentParser()
 
-
-OVERRIDE_LOOM_OUTPUT_PATHS: bool = True
-
-
-_blend_file: str = os.environ["MOVIE_NIGHT_BLEND_FILE"]
-blend_file: pathlib.Path = pathlib.Path(_blend_file)
-
-assert blend_file.exists(), "Blend file %s does not exist" % blend_file.as_posix()
-
-bpy.ops.wm.open_mainfile(
-    filepath=blend_file.as_posix()
-)
-
-frames = os.environ["FRAMES"]
-
-# Always use "hero" versions
-screenshot: str = os.environ["AYON_SCREENSHOT"]
-date: str = os.environ["AYON_DATE"]
-poster: str = os.environ["AYON_POSTER"]
-barcode: str = os.environ["AYON_BARCODE"]
-
-texture_set = {
-    # "NODE_NAME": texture_source_path,
-    "AYON_SCREENSHOT.GENERIC": pathlib.Path(screenshot),
-    "AYON_BARCODE.GENERIC": pathlib.Path(barcode),
-    "AYON_POSTER.GENERIC": pathlib.Path(poster),
-    "AYON_DATE.GENERIC": pathlib.Path(date),
-}
-
-# loom
-# - https://github.com/p2or/blender-loom#loom
-# LOOM_PG_scene_settings.frame_input
-# bpy.data.scenes["Scene"].loom.guess_frames()
-bpy.data.scenes["Scene"].loom.frame_input = str(frames)
-bpy.data.scenes["Scene"].loom.command_line = False
-
-# Todo:
-#  - [x] use absoute path for MOVIE_NIGHT_TEXTURE node
-#  - [x] publish to Ayon
-#  - [ ] publish `.xcf` workfile (is source for `date` and `movie night` textures) to Ayon
-#        `/home/michael/Documents/Obsidian/Michael/Projects/Ap n Daun Movie Night/fonts/kalieb_luxury_font_purchased_003.xcf`
-# bpy.data.images["MOVIE_NIGHT_TEXTURE"].filepath = "/data/share/projects/ayon/MovieNight/shot/publish/texture/textureMovieNightFontTexture/hero/MoN_shot_textureMovieNightFontTexture_hero.png"
-
-if OVERRIDE_LOOM_OUTPUT_PATHS:
-    movie_night_project: str = os.environ["MOVIE_NIGHT_PROJECT"]
-
-    # Default render root is:
-    # `//render`
-    # `//` means `relative to the .blend file`
-    #
-    # Override here to set absolute path
-    # so that the render does not end up
-    # where the `hero` blend file lives
-    # (`/data/share/projects/ayon/MovieNight/shot/publish/workfile/workfileRendering/hero/`).
-    #
-    # For now, we set to
-    # `/data/share/projects/ayon/MovieNight/shot/work/rendering/render/`
-    # but this is arbitrary. Maybe there is
-    # a better target directory.
-    render_root: pathlib.Path = pathlib.Path(os.environ["RENDER_ROOT"])
-    render_root.mkdir(
-        exist_ok=True,
-        parents=True,
+    parser.add_argument(
+        "--frame-start",
+        dest="frame_start",
+        type=int,
+        required=True,
+        # help="Verbosity level.",
     )
 
-    bpy.data.scenes["Scene"].render.filepath = \
-        render_root.joinpath(
-            "LineArt",
-            "api_022-01_192_0001.exr",
-        ).as_posix()  # Todo: change the file name after test
-    bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.AND"].base_path = \
-        render_root.joinpath(
-            "AnD",
-        ).as_posix()
-    bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.POSTER"].base_path = \
-        render_root.joinpath(
-            "Poster",
-        ).as_posix()
+    # ignored for now. can't find resources on bpy.ops.render.image_sequence()
+    # parser.add_argument(
+    #     "--frame-end",
+    #     dest="frame_end",
+    #     type=int,
+    #     required=True,
+    #     # help="Verbosity level.",
+    # )
 
-# set the texture file paths in the texture nodes
-# for node in nodes:
-for node, texture_path in texture_set.items():
-    assert texture_path.exists(), "Texture file %s does not exist" % texture_path.as_posix()
-    bpy.data.images[node].filepath = texture_path.as_posix()
+    # parser.add_argument(
+    #     "--render-anim",
+    #     dest="render_anim",
+    #     action="store_true",
+    #     default=False,
+    #     required=False,
+    #     # help="Verbosity level.",
+    # )
 
-# Disable Text Texture Switches so that we always
-# use the provided textures from the generic texture nodes
-# Todo
-#  - [ ] we could also just set a dummy texture to the generic nodes
-#        and override their values here. Let's do that later.
-bpy.data.scenes["Scene"].node_tree.nodes["Switch.AYON_SCREENSHOT"].check = False
-bpy.data.scenes["Scene"].node_tree.nodes["Switch.AYON_BARCODE"].check = False
-bpy.data.scenes["Scene"].node_tree.nodes["Switch.AYON_POSTER"].check = False
-bpy.data.scenes["Scene"].node_tree.nodes["Switch.AYON_DATE"].check = False
+    parsed_known, unknown = parser.parse_known_args(args)
 
-bpy.ops.render.image_sequence(
-    frames=str(frames),
-    isolate_numbers=False,
-    render_silent=True,
-    digits=4,
-    validate_scene=False,
-    render_preset='EMPTY',
-)
+    return parsed_known
 
-bpy.ops.preferences.addon_disable(module="loom")
+
+def main(args):
+
+    parsed_known_args = parse_args(args)
+    print("parsed_known_args %s" % parsed_known_args)
+
+    # sys.exit(1)
+
+    # Do we also have to disable it again?
+    bpy.ops.preferences.addon_enable(module="loom")
+
+
+    OVERRIDE_LOOM_OUTPUT_PATHS: bool = True
+
+
+    _blend_file: str = os.environ["MOVIE_NIGHT_BLEND_FILE"]
+    blend_file: pathlib.Path = pathlib.Path(_blend_file)
+
+    assert blend_file.exists(), "Blend file %s does not exist" % blend_file.as_posix()
+
+    bpy.ops.wm.open_mainfile(
+        filepath=blend_file.as_posix()
+    )
+
+    # frames = os.environ["FRAMES"]
+
+    # Always use "hero" versions
+    screenshot: str = os.environ["AYON_SCREENSHOT"]
+    date: str = os.environ["AYON_DATE"]
+    poster: str = os.environ["AYON_POSTER"]
+    barcode: str = os.environ["AYON_BARCODE"]
+
+    texture_set = {
+        # "NODE_NAME": texture_source_path,
+        "AYON_SCREENSHOT.GENERIC": pathlib.Path(screenshot),
+        "AYON_BARCODE.GENERIC": pathlib.Path(barcode),
+        "AYON_POSTER.GENERIC": pathlib.Path(poster),
+        "AYON_DATE.GENERIC": pathlib.Path(date),
+    }
+
+    # loom
+    # - https://github.com/p2or/blender-loom#loom
+    # LOOM_PG_scene_settings.frame_input
+    # bpy.data.scenes["Scene"].loom.guess_frames()
+    # bpy.data.scenes["Scene"].loom.frame_input = bpy.context.scene.frame_current
+    bpy.data.scenes["Scene"].loom.command_line = False
+
+    # Todo:
+    #  - [x] use absoute path for MOVIE_NIGHT_TEXTURE node
+    #  - [x] publish to Ayon
+    #  - [ ] publish `.xcf` workfile (is source for `date` and `movie night` textures) to Ayon
+    #        `/home/michael/Documents/Obsidian/Michael/Projects/Ap n Daun Movie Night/fonts/kalieb_luxury_font_purchased_003.xcf`
+    # bpy.data.images["MOVIE_NIGHT_TEXTURE"].filepath = "/data/share/projects/ayon/MovieNight/shot/publish/texture/textureMovieNightFontTexture/hero/MoN_shot_textureMovieNightFontTexture_hero.png"
+
+    if OVERRIDE_LOOM_OUTPUT_PATHS:
+        movie_night_project: str = os.environ["MOVIE_NIGHT_PROJECT"]
+
+        # Default render root is:
+        # `//render`
+        # `//` means `relative to the .blend file`
+        #
+        # Override here to set absolute path
+        # so that the render does not end up
+        # where the `hero` blend file lives
+        # (`/data/share/projects/ayon/MovieNight/shot/publish/workfile/workfileRendering/hero/`).
+        #
+        # For now, we set to
+        # `/data/share/projects/ayon/MovieNight/shot/work/rendering/render/`
+        # but this is arbitrary. Maybe there is
+        # a better target directory.
+        render_root: pathlib.Path = pathlib.Path(os.environ["RENDER_ROOT"])
+        render_root.mkdir(
+            exist_ok=True,
+            parents=True,
+        )
+
+        bpy.data.scenes["Scene"].render.filepath = \
+            render_root.joinpath(
+                "LineArt",
+                "api_022-01_192_0001.exr",
+            ).as_posix()  # Todo: change the file name after test
+        bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.AND"].base_path = \
+            render_root.joinpath(
+                "AnD",
+            ).as_posix()
+        bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.POSTER"].base_path = \
+            render_root.joinpath(
+                "Poster",
+            ).as_posix()
+
+    # set the texture file paths in the texture nodes
+    # for node in nodes:
+    for node, texture_path in texture_set.items():
+        assert texture_path.exists(), "Texture file %s does not exist" % texture_path.as_posix()
+        bpy.data.images[node].filepath = texture_path.as_posix()
+
+    # Disable Text Texture Switches so that we always
+    # use the provided textures from the generic texture nodes
+    # Todo
+    #  - [ ] we could also just set a dummy texture to the generic nodes
+    #        and override their values here. Let's do that later.
+    bpy.data.scenes["Scene"].node_tree.nodes["Switch.AYON_SCREENSHOT"].check = False
+    bpy.data.scenes["Scene"].node_tree.nodes["Switch.AYON_BARCODE"].check = False
+    bpy.data.scenes["Scene"].node_tree.nodes["Switch.AYON_POSTER"].check = False
+    bpy.data.scenes["Scene"].node_tree.nodes["Switch.AYON_DATE"].check = False
+
+    # Reduce samples and disable Denoiser
+    # # Viewport
+    bpy.data.scenes["Scene"].cycles.use_preview_denoising = False
+    bpy.data.scenes["Scene"].cycles.preview_samples = 1
+    # # Render
+    bpy.data.scenes["Scene"].cycles.use_denoising = False
+    bpy.data.scenes["Scene"].cycles.samples = 1
+
+    # Disable Motion Blur
+    bpy.data.scenes["Scene"].render.use_motion_blur = False
+
+    # Resolutiton Scale (Default 200%)
+    # other values result in misalignment, but for testing ok.
+    bpy.data.scenes["Scene"].render.resolution_percentage = 50
+
+    # bpy.data.scenes["Scene"].frame_start =
+    # bpy.data.scenes["Scene"].frame_end =
+
+    # bpy.data.scenes["Scene"].loom.frame_input = False
+    # bpy.data.scenes["Scene"].loom.command_line = False
+
+    # Example render commands via loom
+    # bpy.ops.render.image_sequence(frames="1001", isolate_numbers=False, render_silent=False, validate_scene=False)
+    # command Line
+    # bpy.ops.loom.render_terminal(frames="1001", threads=8, isolate_numbers=False, render_preset="EMPTY")
+    # --python-expr import bpy;bpy.render.image_sequence(frames='1001', isolate_numbers=False, render_silent=True, digits=4, render_preset='EMPTY')
+
+    # bpy.ops.loom.guess_frames()
+
+    # # Disable GPU for Minions
+    # # COMPAT_ENGINES = {
+    # #    'BLENDER_RENDER',
+    # #    'BLENDER_EEVEE_NEXT',
+    # #    'BLENDER_WORKBENCH',
+    # # }
+    # bpy.data.scenes["Scene"].render.engine = 'BLENDER_RENDER'
+
+    # preferences = bpy.context.preferences
+    # cycles_preferences = preferences.addons["cycles"].preferences
+    # cycles_preferences.refresh_devices()
+    # devices = cycles_preferences.devices
+
+    # device_types = ['NONE', 'CUDA', 'OPTIX', 'HIP', 'ONEAPI']
+    # cycles_preferences.compute_device_type = 'NONE'
+    # print(f"{cycles_preferences.compute_device_type = }")
+
+    # if not devices:
+    #     raise RuntimeError("Unsupported device type")
+    # activated_gpus = []
+
+
+    # cycles_device_types = ['CPU', 'GPU']
+    # bpy.data.scenes["Scene"].cycles.device = 'CPU'
+
+    # for device in devices:
+    #     print(f"{device = }")
+        # if device.type == "GPU":
+        #     device.use = False
+        #     # activated_gpus.append(device.name)
+        # else:
+        #     device.use = True
+        #
+        # print(f"{device.name} [{list(devices).index(device)}] enabled: {device.use}")
+
+    # bpy.context.scene.cycles.device = "CPU"
+
+    # print(f"Activated GPUs: {activated_gpus}")
+
+    bpy.ops.render.image_sequence(
+        frames=f"{parsed_known_args.frame_start}",
+        isolate_numbers=False,
+        render_silent=True,
+        digits=4,
+        validate_scene=False,
+        render_preset='EMPTY',
+    )
+
+    bpy.ops.preferences.addon_disable(module="loom")
+
+
+# with xterm
+# nix run github:michimussato/flake-prod#blender-4-4-3-app-xvfb -- -b /data/share/projects/ayon/MovieNight/shot/work/rendering/MoN_shot_rendering_v045_4-4-3.blend --python-expr import bpy;bpy.ops.render.image_sequence(frames='1001', isolate_numbers=False, render_silent=True, digits=4, render_preset='EMPTY')
+# Problem with $@/$* ???:
+# argv[0] = /data/share/tools/blender-4.4.3-linux-x64/blender
+# argv[1] = --python-use-system-env
+# argv[2] = --enable-autoexec
+# argv[3] = --verbose
+# argv[4] = 4
+# argv[5] = --debug
+# argv[6] = --debug-cycles
+# argv[7] = --debug-ffmpeg
+# argv[8] = -b
+# argv[9] = /data/share/projects/ayon/MovieNight/shot/work/rendering/MoN_shot_rendering_v045_4-4-3.blend
+# argv[10] = --python-expr
+# argv[11] = import
+# argv[12] = bpy;bpy.ops.render.image_sequence(frames="1001",
+# argv[13] = isolate_numbers=False,
+# argv[14] = render_silent=True,
+# argv[15] = digits=4,
+# argv[16] = render_preset="EMPTY")
+
+
+# This would be better
+# argv[10] = --python-expr
+# argv[11] = import bpy;bpy.ops.render.image_sequence(frames='1001', isolate_numbers=False, render_silent=True, digits=4, render_preset='EMPTY')
+
+
+
+# nix develop github:michimussato/flake-prod#blender-4-4-3-devshell
+# fhs
+# blender --background /data/share/projects/ayon/MovieNight/shot/work/rendering/MoN_shot_rendering_v045_4-4-3.blend --python-expr "import bpy;bpy.ops.render.image_sequence(frames='1021', isolate_numbers=False, render_silent=True, digits=4, render_preset='EMPTY')"
+# for f in {1040..1049}; do blender --background /data/share/projects/ayon/MovieNight/shot/work/rendering/MoN_shot_rendering_v045_4-4-3.blend --python-expr "import bpy;bpy.ops.render.image_sequence(frames=\"${f}\", isolate_numbers=False, render_silent=True, digits=4, render_preset='EMPTY')"; done
+
+# I don't know how to provide a space separated --python-expr as a single argument
+# to Deadline. Deadline always splits it into multiple arguments.
+
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
