@@ -179,8 +179,37 @@ export AYON_POSTER="/data/share/projects/ayon/MovieNight/shot/publish/texture/te
 
 # Note:
 # The output is not versioned
-export RENDER_LOG="/data/share/projects/ayon/MovieNight/shot/work/rendering/render/${MOVIE_NIGHT_PROJECT}/render.log"
+export RENDER_ROOT="/data/share/projects/ayon/MovieNight/shot/work/rendering/render/${MOVIE_NIGHT_PROJECT}_test_2"
+export RENDER_LOG="${RENDER_ROOT}/render.log"
 
+
+PYTHONPATH="${PYTHONPATH:+:PYTHONPATH}/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/vendor/python:/data/share/tools/AYON-deps/addons/aftereffects_0.3.7:/data/share/tools/AYON-deps/addons/applications_1.4.6:/data/share/tools/AYON-deps/addons/ayon_ocio_1.2.2:/data/share/tools/AYON-deps/addons/ayon_third_party_1.4.0:/data/share/tools/AYON-deps/addons/blender_1.1.9:/data/share/tools/AYON-deps/addons/celaction_0.2.5:/data/share/tools/AYON-deps/addons/cinema4d_0.2.0:/data/share/tools/AYON-deps/addons/clockify_0.2.2:/data/share/tools/AYON-deps/addons/core_1.9.12:/data/share/tools/AYON-deps/addons/deadline_0.7.3:/data/share/tools/AYON-deps/addons/equalizer_0.2.1:/data/share/tools/AYON-deps/addons/flame_1.4.3:/data/share/tools/AYON-deps/addons/fusion_0.4.2:/data/share/tools/AYON-deps/addons/harmony_0.5.4:/data/share/tools/AYON-deps/addons/hiero_0.6.3:/data/share/tools/AYON-deps/addons/houdini_0.10.7:/data/share/tools/AYON-deps/addons/kitsu_1.2.7:/data/share/tools/AYON-deps/addons/marvelous_designer_1.1.3:/data/share/tools/AYON-deps/addons/max_0.5.1:/data/share/tools/AYON-deps/addons/maya_0.6.12:/data/share/tools/AYON-deps/addons/mocha_1.1.0:/data/share/tools/AYON-deps/addons/motionbuilder_0.2.1:/data/share/tools/AYON-deps/addons/nuke_0.4.15:/data/share/tools/AYON-deps/addons/openrv_1.2.3:/data/share/tools/AYON-deps/addons/photoshop_0.4.7:/data/share/tools/AYON-deps/addons/premiere_0.2.3:/data/share/tools/AYON-deps/addons/resolve_0.6.3:/data/share/tools/AYON-deps/addons/silhouette_0.2.2:/data/share/tools/AYON-deps/addons/sitesync_1.3.2:/data/share/tools/AYON-deps/addons/slack_1.3.1:/data/share/tools/AYON-deps/addons/substancedesigner_0.2.1:/data/share/tools/AYON-deps/addons/substancepainter_0.3.6:/data/share/tools/AYON-deps/addons/timers_manager_0.2.0:/data/share/tools/AYON-deps/addons/traypublisher_0.4.5:/data/share/tools/AYON-deps/addons/tvpaint_0.4.3:/data/share/tools/AYON-deps/addons/unreal_0.4.0:/data/share/tools/AYON-deps/addons/zbrush_0.4.1:/data/share/tools/AYON-deps/dependency_packages/ayon_2609041250_linux-rocky9.zip/dependencies"
+PYTHONPATH="/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH
+# Traceback (most recent call last):
+#   File "/data/share/tools/AYON-deps/addons/blender_1.1.9/ayon_blender/blender_addon/startup/init.py", line 2, in <module>
+#     from ayon_core.pipeline import install_host
+#   File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/pipeline/__init__.py", line 8, in <module>
+#     from .anatomy import Anatomy
+#   File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/pipeline/anatomy/__init__.py", line 1, in <module>
+#     from .exceptions import (
+#   File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/pipeline/anatomy/exceptions.py", line 1, in <module>
+#     from ayon_core.lib.path_templates import TemplateUnsolved
+#   File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/lib/__init__.py", line 8, in <module>
+#     from .local_settings import (
+#   File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/lib/local_settings.py", line 15, in <module>
+#     import platformdirs
+# ModuleNotFoundError: No module named 'platformdirs'
+# 
+# The above exception was the direct cause of the following exception:
+# 
+# Traceback (most recent call last):
+#   File "/data/share/tools/blender-4.4.3-linux-x64/4.4/scripts/modules/bpy/utils/__init__.py", line 142, in _test_import
+#     mod = __import__(module_name)
+#           ^^^^^^^^^^^^^^^^^^^^^^^
+#   File "/data/share/tools/AYON-deps/addons/blender_1.1.9/ayon_blender/blender_addon/startup/init.py", line 5, in <module>
+#     raise ModuleNotFoundError(
+# ModuleNotFoundError: No module named 'platformdirs'. This usually happens if Blender is launched without the --python-use-system-env argument. Make sure you have the Blender application 'Arguments' configured correctly so that Blender has access to the launched context's PYTHONPATH.
 
 # Create and start `tmux` session
 tmux new -d -s "${MOVIE_NIGHT_PROJECT}" 'nix develop github:michimussato/flake-prod#blender-4-4-3-devshell --command fhs'
@@ -298,4 +327,52 @@ Traceback (most recent call last):
   File "/home/michael/.local/share/AYON/addons/blender_1.1.9/ayon_blender/blender_addon/startup/init.py", line 5, in <module>
     raise ModuleNotFoundError(
 ModuleNotFoundError: No module named 'ayon_core'. This usually happens if Blender is launched without the --python-use-system-env argument. Make sure you have the Blender application 'Arguments' configured correctly so that Blender has access to the launched context's PYTHONPATH.
+```
+
+```
+Traceback (most recent call last):
+  File "/data/share/tools/AYON-deps/addons/blender_1.1.9/ayon_blender/blender_addon/startup/init.py", line 2, in <module>
+    from ayon_core.pipeline import install_host
+  File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/pipeline/__init__.py", line 8, in <module>
+    from .anatomy import Anatomy
+  File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/pipeline/anatomy/__init__.py", line 1, in <module>
+    from .exceptions import (
+  File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/pipeline/anatomy/exceptions.py", line 1, in <module>
+    from ayon_core.lib.path_templates import TemplateUnsolved
+  File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/lib/__init__.py", line 8, in <module>
+    from .local_settings import (
+  File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/lib/local_settings.py", line 15, in <module>
+    import platformdirs
+ModuleNotFoundError: No module named 'platformdirs'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/data/share/tools/blender-4.4.3-linux-x64/4.4/scripts/modules/bpy/utils/__init__.py", line 142, in _test_import
+    mod = __import__(module_name)
+          ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/share/tools/AYON-deps/addons/blender_1.1.9/ayon_blender/blender_addon/startup/init.py", line 5, in <module>
+    raise ModuleNotFoundError(
+ModuleNotFoundError: No module named 'platformdirs'. This usually happens if Blender is launched without the --python-use-system-env argument. Make sure you have the Blender application 'Arguments' configured correctly so that Blender has access to the launched context's PYTHONPATH.
+```
+
+# Deadline
+
+## Submit Job
+
+```shell
+curl \
+    -X POST \
+    http://miniboss.meemoo.lan:8899/api/jobs \
+    -H "Content-Type: application/json" \
+    -H "Accept-Charset: UTF-8" \
+    -d @/home/michael/git/repos/MovieNight/movie-barcodes/blender-stuff/deadline_job_info.json | jq
+```    
+
+or
+
+```shell
+curl \
+    --json @/home/michael/git/repos/MovieNight/movie-barcodes/blender-stuff/deadline_job_info.json \
+    http://miniboss.meemoo.lan:8899/api/jobs | jq
 ```
