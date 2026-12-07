@@ -372,7 +372,49 @@ ModuleNotFoundError: No module named 'platformdirs'. This usually happens if Ble
 
 ## Submit Job
 
+Todo:
+- [ ] investigate `CommandLine` Plugin
+- [ ] investigate `CommandScript` Plugin
+- [ ] investigate `Python` Plugin
+
+### Main Job
+
 - [Output](https://docs.thinkboxsoftware.com/products/deadline/latest/1_User%20Manual/manual/manual-submission.html#output)
+
+```shell
+curl \
+    --json @/home/michael/git/repos/MovieNight/movie-barcodes/blender-stuff/deadline_job_info.json \
+    http://miniboss.meemoo.lan:8899/api/jobs | jq
+```
+
+Deadline Webserver via Pangolin
+- SSO enabled (https://pangolin.meemoo.ch/meemoo/settings/resources/public/hateful-slowworm/authentication)
+  - Basic Header Auth
+    - `deadline-webserver`
+    - `asdf1234fdsa`
+    - user -u `user:password`
+    - or -H (`echo -n "deadline-webserver:asdf1234fdsa" | base64`)
+      - `ZGVhZGxpbmUtd2Vic2VydmVyOmFzZGYxMjM0ZmRzYQ==`
+- No extra rules (https://pangolin.meemoo.ch/meemoo/settings/resources/public/hateful-slowworm/rules)
+- Can we use `Require Authentication` in Deadline Webservice Settings?
+
+```shell
+# WORKING
+curl \
+    --user "deadline-webserver:asdf1234fdsa" \
+    --json @/home/michael/git/repos/MovieNight/movie-barcodes/blender-stuff/deadline_job_info.json \
+    https://deadline-webservice.pangolin.meemoo.ch/api/jobs | jq
+```
+
+```shell
+# NOT (yet) WORKING
+curl \
+    --header "ZGVhZGxpbmUtd2Vic2VydmVyOmFzZGYxMjM0ZmRzYQ==" \
+    --json @/home/michael/git/repos/MovieNight/movie-barcodes/blender-stuff/deadline_job_info.json \
+    https://deadline-webservice.pangolin.meemoo.ch/api/jobs | jq
+```
+
+For older versions of `curl`:
 
 ```shell
 curl \
@@ -383,15 +425,68 @@ curl \
     -d @/home/michael/git/repos/MovieNight/movie-barcodes/blender-stuff/deadline_job_info.json | jq
 ```    
 
-or
+Low samples with denoise can take forever
+
+### Children
+
+Ref: https://dagster.openstudiolandscapes.meemoo.ch/asset-groups
+
+Child needs:
+- parent JobID `"_id": "6b0af22c1953545025e28541"`
+
+Child JobInfo can then specify:
+- `"JobDependencies": "6b0af22c1953545025e28541"`
+- `"JobDependencyPercentage": 100`
+
+Child PluginInfo:
+- ```
+  "PluginInfo": {
+    "Arguments": "-c \"oiiotool -i '/data/share/AWSPortalRoot1/out/Test Production/Shot/SH030/Rendering/148/raw/MoN_shot_rendering_v044_4-4-3.<STARTFRAME%4>.exr' --create-dir -o '/data/share/AWSPortalRoot1/out/Test Production/Shot/SH030/Rendering/148/oiio/oiio_png/MoN_shot_rendering_v044_4-4-3.<STARTFRAME%4>.png'\"",
+    "Executable": "/usr/bin/ffmpeg"
+  }
+  ```
+  
+We have `ffmpeg` on `minions`
+```
+root@minion01:/opt/Thinkbox# ffmpeg -version
+ffmpeg version 4.3.9-0+deb11u2 Copyright (c) 2000-2025 the FFmpeg developers
+built with gcc 10 (Debian 10.2.1-6)
+configuration: --prefix=/usr --extra-version=0+deb11u2 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --enable-avresample --disable-filter=resample --enable-gnutls --enable-ladspa --enable-libaom --enable-libass --enable-libbluray --enable-libbs2b --enable-libcaca --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libgme --enable-libgsm --enable-libjack --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-libpulse --enable-librabbitmq --enable-librsvg --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libsrt --enable-libssh --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwavpack --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzmq --enable-libzvbi --enable-lv2 --enable-omx --enable-openal --enable-opencl --enable-opengl --enable-sdl2 --enable-pocketsphinx --enable-libmfx --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-libx264 --enable-shared
+libavutil      56. 51.100 / 56. 51.100
+libavcodec     58. 91.100 / 58. 91.100
+libavformat    58. 45.100 / 58. 45.100
+libavdevice    58. 10.100 / 58. 10.100
+libavfilter     7. 85.100 /  7. 85.100
+libavresample   4.  0.  0 /  4.  0.  0
+libswscale      5.  7.100 /  5.  7.100
+libswresample   3.  7.100 /  3.  7.100
+libpostproc    55.  7.100 / 55.  7.100
+```
+
+Version 4... `Option pattern_type not found.`
+- https://superuser.com/a/667248
+`Could find no file with path '/data/share/projects/ayon/MovieNight/shot/work/rendering/render/BadSanta_test_42/Poster/Image%04d.png' and index in the range 0-4`
+- https://stackoverflow.com/a/54974914/2207196
+  - `-start_number 1001`
+- `no such file or director`
+  - https://stackoverflow.com/questions/43571272/ffmpeg-create-output-directory-hierarchy#comment101993465_54465265
+    - `-strftime 1 -strftime_mkdir 1`
+    - Doesn't work with version 4
+
+```
+root@minion01:/opt/Thinkbox# which ffmpeg
+/usr/bin/ffmpeg
+```
+
+#### Render Gif
+
+Ref: [ffmpeg to Gif (Single Pass)](../README.md#single-pass)
 
 ```shell
 curl \
-    --json @/home/michael/git/repos/MovieNight/movie-barcodes/blender-stuff/deadline_job_info.json \
+    --json @/home/michael/git/repos/MovieNight/movie-barcodes/blender-stuff/deadline_job_info_gif.json \
     http://miniboss.meemoo.lan:8899/api/jobs | jq
 ```
-
-Low samples with denoise can take forever
 
 ## Other helpful Command Examples
 
