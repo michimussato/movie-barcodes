@@ -472,6 +472,11 @@ Version 4... `Option pattern_type not found.`
   - https://stackoverflow.com/questions/43571272/ffmpeg-create-output-directory-hierarchy#comment101993465_54465265
     - `-strftime 1 -strftime_mkdir 1`
     - Doesn't work with version 4
+- we could leverage Nix
+  - ```
+    $ nix run nixpkgs#ffmpeg -- -version
+    ffmpeg version 8.1.3 Copyright (c) 2000-2026 the FFmpeg developers
+    ```
 
 ```
 root@minion01:/opt/Thinkbox# which ffmpeg

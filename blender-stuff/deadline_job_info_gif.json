@@ -2,7 +2,7 @@
   "AuxFiles": [],
   "IdOnly": false,
   "JobInfo": {
-    "BatchName": "Batch: Movie Night - BadSanta - rendering - 0_1001-1059_0",
+    "BatchName": "Batch: Movie Night - BadSanta_test_44 - rendering - 0_1001-1059_0",
     "ChunkSize": 1,
     "Comment": "Movie Night Farm Test",
     "ConcurrentTasks": 1,
@@ -12,9 +12,9 @@
     "FrameDependencyOffsetStart": 0,
     "Frames": "1",
     "Group": null,
-    "InitialStatus": "Suspended",
+    "InitialStatus": "Active",
     "IsFrameDependent": false,
-    "JobDependencies": "6b0af22c1953545025e28541",
+    "JobDependencies": "6b16a3af916decdb9ac7562f",
     "JobDependencyPercentage": 100,
     "LimitConcurrentTasksToNumberOfCpus": true,
     "MachineName": "lenovo",
@@ -35,13 +35,12 @@
     "UserName": "michael",
     "IncludeEnvironment": false,
     "UseJobEnvironmentOnly": false,
-    "Name": "BadSanta - Gif - MoN_shot_workfileRendering_hero.blend - testing - BadSanta_test_42",
-    "OutputDirectory0": "/data/share/projects/ayon/MovieNight/shot/work/rendering/render/BadSanta_test_42/gif",
-    "OutputFilename0": "MoN_shot_renderRendering.gif",
+    "Name": "BadSanta - Gif - MoN_shot_workfileRendering_hero.blend - testing - BadSanta_test_44",
+    "OutputDirectory0": "/data/share/projects/ayon/MovieNight/shot/work/rendering/render/BadSanta_test_44/gif",
     "EnvironmentKeyValue0": "MOVIE_NIGHT_PROJECT=BadSanta",
     "EnvironmentKeyValue1": "SHELL=/bin/bash",
-    "EnvironmentKeyValue2": "INPUT=/data/share/projects/ayon/MovieNight/shot/work/rendering/render/BadSanta_test_42/Poster/Image%04d.png",
-    "EnvironmentKeyValue3": "OUTPUT=/data/share/projects/ayon/MovieNight/shot/work/rendering/render/BadSanta_test_42/gif/MoN_shot_renderRendering.gif"
+    "EnvironmentKeyValue2": "INPUT=/data/share/projects/ayon/MovieNight/shot/work/rendering/render/BadSanta_test_44/Poster/Image%04d.png",
+    "EnvironmentKeyValue3": "OUTPUT=/data/share/projects/ayon/MovieNight/shot/work/rendering/render/BadSanta_test_44/gif/MoN_shot_renderRendering.gif"
   },
   "PluginInfo": {
     "Executable": "",
