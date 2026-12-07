@@ -477,6 +477,15 @@ Version 4... `Option pattern_type not found.`
     $ nix run nixpkgs#ffmpeg -- -version
     ffmpeg version 8.1.3 Copyright (c) 2000-2026 the FFmpeg developers
     ```
+    - results in version 9 on minions :P
+  - ```
+    $ nix run nixpkgs/release-26.05#ffmpeg -- -version
+    ffmpeg version 8.1.3 Copyright (c) 2000-2026 the FFmpeg developers
+    ```
+    - results in version 8 on minions :P
+  - Testing...
+    - [ ] success
+    - `"Arguments": "mkdir -p $(dirname ${OUTPUT}) && nix run nixpkgs#ffmpeg -- -framerate 24 -start_number 1001 -i ${INPUT} -sws_dither a_dither -y ${OUTPUT}",`
 
 ```
 root@minion01:/opt/Thinkbox# which ffmpeg
@@ -487,10 +496,21 @@ root@minion01:/opt/Thinkbox# which ffmpeg
 
 Ref: [ffmpeg to Gif (Single Pass)](../README.md#single-pass)
 
+LAN
+
 ```shell
 curl \
     --json @/home/michael/git/repos/MovieNight/movie-barcodes/blender-stuff/deadline_job_info_gif.json \
     http://miniboss.meemoo.lan:8899/api/jobs | jq
+```
+
+WAN
+
+```shell
+curl \
+    --user "deadline-webserver:asdf1234fdsa" \
+    --json @/home/michael/git/repos/MovieNight/movie-barcodes/blender-stuff/deadline_job_info_gif.json \
+    https://deadline-webservice.pangolin.meemoo.ch/api/jobs | jq > job_response.json
 ```
 
 ## Other helpful Command Examples
