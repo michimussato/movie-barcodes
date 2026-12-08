@@ -35,7 +35,7 @@
     "UserName": "michael",
     "IncludeEnvironment": false,
     "UseJobEnvironmentOnly": false,
-    "Name": "<MOVIE> - Main Render - MoN_shot_workfileRendering_hero.blend - <MOVIE>",
+    "Name": "Main Render - MoN_shot_workfileRendering_hero.blend - <MOVIE>",
     "OutputDirectory0": "/data/share/projects/ayon/MovieNight/shot/work/rendering/render/<MOVIE>_MainRender_vXXX",
     "OutputFilename0": null,
     "OutputDirectory1": "/data/share/projects/ayon/MovieNight/shot/work/rendering/render/<MOVIE>_MainRender_vXXX/Poster",

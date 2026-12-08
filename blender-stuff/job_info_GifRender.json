@@ -35,7 +35,7 @@
     "UserName": "michael",
     "IncludeEnvironment": false,
     "UseJobEnvironmentOnly": false,
-    "Name": "<MOVIE> - Gif Render - MoN_shot_workfileRendering_hero.blend - <MOVIE>",
+    "Name": "Gif Render - <MOVIE>_MainRender_vXXX/Poster/Image*.png - <MOVIE>",
     "OutputDirectory0": "/data/share/projects/ayon/MovieNight/shot/work/rendering/render/<MOVIE>_GifRender_vXXX/gif",
     "EnvironmentKeyValue0": "SHELL=/bin/bash",
     "EnvironmentKeyValue1": "INPUT=/data/share/projects/ayon/MovieNight/shot/work/rendering/render/<MOVIE>_MainRender_vXXX/Poster/Image*.png",
