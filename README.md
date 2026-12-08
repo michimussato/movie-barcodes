@@ -1,22 +1,23 @@
 <!-- TOC -->
 * [movie-barcodes](#movie-barcodes)
-  * [Install](#install)
-  * [Similar](#similar)
-  * [Example Results](#example-results)
-      * [Uniform column mode](#uniform-column-mode)
-  * [Usage](#usage)
-  * [Known Issues](#known-issues)
-  * [NixOS (WIP)](#nixos-wip)
+    * [Install](#install)
+    * [Similar](#similar)
+    * [Example Results](#example-results)
+            * [Uniform column mode](#uniform-column-mode)
+    * [Usage](#usage)
+    * [Known Issues](#known-issues)
+    * [NixOS (WIP)](#nixos-wip)
 * [ffmpeg to Gif](#ffmpeg-to-gif)
-  * [Single Pass](#single-pass)
-  * [~~Multi Pass~~](#multi-pass)
-    * [Create Palette](#create-palette)
-    * [Create Gif](#create-gif)
-  * [WebM autoplay](#webm-autoplay)
-  * [MP4 to Gif](#mp4-to-gif)
+    * [Single Pass](#single-pass)
+    * [~~Multi Pass~~](#multi-pass)
+        * [Create Palette](#create-palette)
+        * [Create Gif](#create-gif)
+    * [WebM autoplay](#webm-autoplay)
+    * [MP4 to Gif](#mp4-to-gif)
 * [Subtitiles](#subtitiles)
-  * [The Wolf of Wall Street](#the-wolf-of-wall-street)
-  * [MPV](#mpv)
+    * [The Wolf of Wall Street](#the-wolf-of-wall-street)
+    * [MPV](#mpv)
+* [Basic Pipeline](#basic-pipeline)
 <!-- TOC -->
 
 ---
@@ -456,3 +457,88 @@ mpv \
     "${MOVIE_FILE}" \
     > /dev/null
 ```
+
+---
+
+# Basic Pipeline
+
+1. Create Textures
+   - `barcode.png`
+     - [`movie-barcode`](#usage)
+   - `date.png`
+   - `poster.jpg`
+   - `screenshot.jpg`
+2. Inject into Ayon
+   - logseq://graph/Logseq?page=Oct%2015th%2C%202026
+   1. Publish Textures (Ayon Publisher)
+      - Project: `MovieNight`
+      - Folder: `Shot`
+      - Task: `Texture`
+      - Publish Type:
+        - Texture
+        - Variants:
+          - `Screenshot`/`Date`/`Poster`/`Barcode`
+        - [x] Preview
+        - [ ] UDIM
+        - Variant Naming: `Use variant name`
+        - Add prefix: **<MOVIE>** (`BadSanta`, `SinCity` etc.)
+      - Add representations
+   2. Set as hero versions (Ayon Browser)
+      - `textureSinCityBarcode`
+        - `/data/share/projects/ayon/MovieNight/shot/publish/texture/textureSinCityBarcode/hero/MoN_shot_textureSinCityBarcode_hero.png`
+      - `textureSinCityDate`
+        - `/data/share/projects/ayon/MovieNight/shot/publish/texture/textureSinCityDate/hero/MoN_shot_textureSinCityDate_hero.png`
+      - `textureSinCityPoster`
+        - `/data/share/projects/ayon/MovieNight/shot/publish/texture/textureSinCityPoster/hero/MoN_shot_textureSinCityPoster_hero.jpg`
+      - `textureSinCityScreenshot`
+        - `/data/share/projects/ayon/MovieNight/shot/publish/texture/textureSinCityScreenshot/hero/MoN_shot_textureSinCityScreenshot_hero.jpg`
+3. Submit Render Job Hierarchy
+    - [Place Python file if necessary](blender-stuff/README.md#with---python-file)
+    - `"BatchName": "Batch: Movie Night - <MOVIE> - rendering - 0_1001-1059_0 - vXXX"`
+    - `"Frames": "1001-1059x16,1001-1059x8,1001-1059x4,1001-1059x2,1001-1059x1"`
+    - Main Render
+      - Settings:
+        - `"Name": "<MOVIE> - Main Render - MoN_shot_workfileRendering_hero.blend - <MOVIE>"`
+        - `"OutputDirectory0": "/data/share/projects/ayon/MovieNight/shot/work/rendering/render/<MOVIE>_MainRender_vXXX"`
+        - `"OutputFilename0": null`
+        - `"OutputDirectory1": "/data/share/projects/ayon/MovieNight/shot/work/rendering/render/<MOVIE>_MainRender_vXXX/Poster"`
+        - `"OutputDirectory2": "/data/share/projects/ayon/MovieNight/shot/work/rendering/render/<MOVIE>_MainRender_vXXX/LineArt"`
+        - `"OutputDirectory3": "/data/share/projects/ayon/MovieNight/shot/work/rendering/render/<MOVIE>_MainRender_vXXX/AnD"`
+        - `"EnvironmentKeyValue0": "MOVIE_NIGHT_PROJECT=<MOVIE>"`
+        - `"EnvironmentKeyValue1": "BLENDER_USER_SCRIPTS=/home/michael/.local/share/AYON/addons/blender_1.1.9/ayon_blender/blender_addon"`
+        - `"EnvironmentKeyValue2": "AYON_SCREENSHOT=/data/share/projects/ayon/MovieNight/shot/publish/texture/texture<MOVIE>Screenshot/hero/MoN_shot_texture<MOVIE>Screenshot_hero.jpg"`
+        - `"EnvironmentKeyValue3": "AYON_DATE=/data/share/projects/ayon/MovieNight/shot/publish/texture/texture<MOVIE>Date/hero/MoN_shot_texture<MOVIE>Date_hero.png"`
+        - `"EnvironmentKeyValue4": "AYON_BARCODE=/data/share/projects/ayon/MovieNight/shot/publish/texture/texture<MOVIE>Barcode/hero/MoN_shot_texture<MOVIE>Barcode_hero.png"`
+        - `"EnvironmentKeyValue5": "AYON_POSTER=/data/share/projects/ayon/MovieNight/shot/publish/texture/texture<MOVIE>Poster/hero/MoN_shot_texture<MOVIE>Poster_hero.jpg"`
+        - `"EnvironmentKeyValue6": "RENDER_ROOT=/data/share/projects/ayon/MovieNight/shot/work/rendering/render/<MOVIE>_MainRender_vXXX"`
+        - `"EnvironmentKeyValue7": "PYTHONPATH=/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core:/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/vendor/python:/data/share/tools/AYON-deps/addons/aftereffects_0.3.7:/data/share/tools/AYON-deps/addons/applications_1.4.6:/data/share/tools/AYON-deps/addons/ayon_ocio_1.2.2:/data/share/tools/AYON-deps/addons/ayon_third_party_1.4.0:/data/share/tools/AYON-deps/addons/blender_1.1.9:/data/share/tools/AYON-deps/addons/celaction_0.2.5:/data/share/tools/AYON-deps/addons/cinema4d_0.2.0:/data/share/tools/AYON-deps/addons/clockify_0.2.2:/data/share/tools/AYON-deps/addons/core_1.9.12:/data/share/tools/AYON-deps/addons/deadline_0.7.3:/data/share/tools/AYON-deps/addons/equalizer_0.2.1:/data/share/tools/AYON-deps/addons/flame_1.4.3:/data/share/tools/AYON-deps/addons/fusion_0.4.2:/data/share/tools/AYON-deps/addons/harmony_0.5.4:/data/share/tools/AYON-deps/addons/hiero_0.6.3:/data/share/tools/AYON-deps/addons/houdini_0.10.7:/data/share/tools/AYON-deps/addons/kitsu_1.2.7:/data/share/tools/AYON-deps/addons/marvelous_designer_1.1.3:/data/share/tools/AYON-deps/addons/max_0.5.1:/data/share/tools/AYON-deps/addons/maya_0.6.12:/data/share/tools/AYON-deps/addons/mocha_1.1.0:/data/share/tools/AYON-deps/addons/motionbuilder_0.2.1:/data/share/tools/AYON-deps/addons/nuke_0.4.15:/data/share/tools/AYON-deps/addons/openrv_1.2.3:/data/share/tools/AYON-deps/addons/photoshop_0.4.7:/data/share/tools/AYON-deps/addons/premiere_0.2.3:/data/share/tools/AYON-deps/addons/resolve_0.6.3:/data/share/tools/AYON-deps/addons/silhouette_0.2.2:/data/share/tools/AYON-deps/addons/sitesync_1.3.2:/data/share/tools/AYON-deps/addons/slack_1.3.1:/data/share/tools/AYON-deps/addons/substancedesigner_0.2.1:/data/share/tools/AYON-deps/addons/substancepainter_0.3.6:/data/share/tools/AYON-deps/addons/timers_manager_0.2.0:/data/share/tools/AYON-deps/addons/traypublisher_0.4.5:/data/share/tools/AYON-deps/addons/tvpaint_0.4.3:/data/share/tools/AYON-deps/addons/unreal_0.4.0:/data/share/tools/AYON-deps/addons/zbrush_0.4.1:/data/share/tools/AYON-deps/dependency_packages/ayon_2609041250_linux-rocky9.zip/dependencies"`
+        - `"EnvironmentKeyValue8": "MOVIE_NIGHT_BLEND_FILE=/data/share/projects/ayon/MovieNight/shot/publish/workfile/workfileRendering/hero/MoN_shot_workfileRendering_hero.blend"`
+        - `"EnvironmentKeyValue9": "SHELL=/bin/bash"`
+        - `"EnvironmentKeyValue10": "MOVIE_NIGHT_PY_SCRIPT=/data/share/projects/ayon/MovieNight/shot/work/rendering/.loom/tmp.f4OTOqZX2k.py"`
+        - `"EnvironmentKeyValue11": "FLAKE_PROD_APP=github:michimussato/flake-prod#blender-4-4-3-app-xvfb"`
+        - `"EnvironmentKeyValue12": "RESOLUTION_PERCENTAGE=200"`
+        - `"EnvironmentKeyValue13": "SAMPLES=24"`
+        - `"EnvironmentKeyValue14": "DENOISER_ENABLE=1"`
+        - `"EnvironmentKeyValue15": "MOTION_BLUR_ENABLE=0"`
+      - Render Gif
+        - Settings:
+          - `"Frames": "1"`
+          - `"JobDependencies": "<PARENT_JOB>"`
+          - `"Name": "<MOVIE> - Gif Render - MoN_shot_workfileRendering_hero.blend - <MOVIE>"`
+          - `"OutputDirectory0": "/data/share/projects/ayon/MovieNight/shot/work/rendering/render/<MOVIE>_GifRender_vXXX/gif"`
+          - `"EnvironmentKeyValue1": "INPUT=/data/share/projects/ayon/MovieNight/shot/work/rendering/render/<MOVIE>_MainRender_vXXX/Poster/Image*.png"`
+          - `"EnvironmentKeyValue2": "OUTPUT=/data/share/projects/ayon/MovieNight/shot/work/rendering/render/<MOVIE>_MainRender_vXXX/gif/MoN_shot_renderRendering.gif"`
+
+4. Publish Render (Ayon Publisher)
+   - Project: `MovieNight`
+   - Folder: `Shot`
+   - Task: `Rendering`
+   - Publish Type:
+     - Render
+     - Variant: **<MOVIE>** (`BadSanta`, `SinCity` etc.)
+       - **it seems like this has no effect, `Main` will be used no matter what**
+     - [x] Representations
+     - [x] Reviewables
+     - Variant Naming: `Use variant name`
+     - Add prefix: **<MOVIE>** (`BadSanta`, `SinCity` etc.)
+   - Add representations
