@@ -43,7 +43,7 @@
   },
   "PluginInfo": {
     "Executable": "",
-    "Arguments": "mkdir -p $(dirname ${OUTPUT}) && /root/.nix-profile/bin/nix run nixpkgs/release-26.05#ffmpeg -- -framerate 24 -pattern_type glob -i <QUOTE>${INPUT}<QUOTE> -sws_dither a_dither -y <QUOTE>${OUTPUT}<QUOTE>",
+    "Arguments": "mkdir -p $(dirname ${OUTPUT}) && /root/.nix-profile/bin/nix run nixpkgs/release-26.05#ffmpeg -- -hide_banner -framerate 24 -pattern_type glob -i <QUOTE>${INPUT}<QUOTE> -sws_dither a_dither -y <QUOTE>${OUTPUT}<QUOTE>",
     "ShellExecute": true,
     "Shell": "default"
   }
