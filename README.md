@@ -18,6 +18,7 @@
     * [The Wolf of Wall Street](#the-wolf-of-wall-street)
     * [MPV](#mpv)
 * [Basic Pipeline](#basic-pipeline)
+* [HandBrakeCLI - Rip DVD](#handbrakecli---rip-dvd)
 <!-- TOC -->
 
 ---
@@ -115,9 +116,17 @@ options:
 Example:
 
 ```shell
+nix-shell
+# python3 -m venv .venv
+source .venv/bin/activate
+# pip install --editable .
+
+VIDEO_IN_FILE="<full_path_to_video_file>"
+BARCODE_OUT_DIR=$(dirname "${VIDEO_IN_FILE}")
+
 movie-barcode \
-    --video "<full_path_to_movie>.mp4" \
-    --out-dir "<full_path_to_output_dir>/" \
+    --video "${VIDEO_IN_FILE}" \
+    --out-dir "${BARCODE_OUT_DIR}" \
     --width 3000 \
     --height 1 \
     --sample-height 1
@@ -193,6 +202,7 @@ Original error was: libstdc++.so.6: cannot open shared object file: No such file
 ```
 
 ```shell
+# DO USE THIS ONE; SEE ABOVE.
 nix-shell
 # python3 -m venv .venv
 source .venv/bin/activate
@@ -213,6 +223,8 @@ movie-barcode \
     --width ${WIDTH} \
     --height ${HEIGHT} \
     --sample-height ${SAMPLES}
+
+# bash: /home/michael/git/repos/MovieNight/movie-barcodes/.venv/bin/movie-barcode: /home/michael/git/repos/MovieNight/movie-barcodes/.venv/bin/python3: bad interpreter: No such file or directory
 ```
 
 tile result
@@ -271,6 +283,22 @@ ffmpeg \
     -sws_dither a_dither \
     -y \
     "${OUTPUT}"
+```
+
+Works:
+- [x] test
+  - [x] functional
+```shell
+bash -c "mkdir -p $(dirname /data/share/projects/ayon/MovieNight/shot/work/rendering/render/BadSanta_test_42/gif_test_asterisk/MoN_shot_renderRendering.gif) && /root/.nix-profile/bin/nix run nixpkgs/release-26.05#ffmpeg -- -framerate 24 -pattern_type glob -i /data/share/projects/ayon/MovieNight/shot/work/rendering/render/BadSanta_test_42/Poster/Image\*.png -sws_dither a_dither -y /data/share/projects/ayon/MovieNight/shot/work/rendering/render/BadSanta_test_42/gif_test_asterisk/MoN_shot_renderRendering.gif"
+```
+
+Break down:
+- [x] test
+  - [x] functional
+```shell
+INPUT=/data/share/projects/ayon/MovieNight/shot/work/rendering/render/BadSanta_test_42/Poster/Image\*.png
+OUTPUT=/data/share/projects/ayon/MovieNight/shot/work/rendering/render/BadSanta_test_42/gif2_mkdir/MoN_shot_renderRendering_mkdir_test1.gif
+bash -c "mkdir -p $(dirname \"${$OUTPUT}\") && /root/.nix-profile/bin/nix run nixpkgs/release-26.05#ffmpeg -- -framerate 24 -pattern_type glob -i \"${INPUT}\" -sws_dither a_dither -y \"${OUTPUT}\""
 ```
 
 ## ~~Multi Pass~~
@@ -542,3 +570,9 @@ mpv \
      - Variant Naming: `Use variant name`
      - Add prefix: **<MOVIE>** (`BadSanta`, `SinCity` etc.)
    - Add representations
+
+---
+
+# HandBrakeCLI - Rip DVD
+
+See [michimussato/nix-shells/HandBrakeCLI](https://github.com/michimussato/nix-shells/tree/main/HandBrakeCLI)
