@@ -18,6 +18,11 @@
     * [The Wolf of Wall Street](#the-wolf-of-wall-street)
     * [MPV](#mpv)
 * [Basic Pipeline](#basic-pipeline)
+* [Known Issues](#known-issues-1)
+    * [Ayon](#ayon)
+        * [Issue](#issue)
+        * [Reason](#reason)
+        * [Fix](#fix)
 * [HandBrakeCLI - Rip DVD](#handbrakecli---rip-dvd)
 <!-- TOC -->
 
@@ -565,11 +570,121 @@ mpv \
      - Render
      - Variant: **<MOVIE>** (`BadSanta`, `SinCity` etc.)
        - **it seems like this has no effect, `Main` will be used no matter what**
-     - [x] Representations
-     - [x] Reviewables
+       - [ ] Maybe it _does_ have effect?
+     - Use `Image%d.png [1001-1059]` for
+       - [x] Representations
+       - [x] Reviewables
      - Variant Naming: `Use variant name`
      - Add prefix: **<MOVIE>** (`BadSanta`, `SinCity` etc.)
    - Add representations
+     - Gifs are not supported as Ayon reviewable/representation
+       - Don't publish to Ayon for now
+   - Set image sequence hero
+5. Review
+   - Approve version
+   - Approve hero (separately)
+
+---
+
+# Known Issues
+
+## Ayon
+
+### Issue
+
+Publishing
+
+```
+[out#0/mp4 @ 0x5f41af975600] Error opening output /data/share/projects/ayon/MovieNight/shot/work/rendering/render/LaEstrategiaDelCaracol_MainRender_v001/Poster/Image_h264.mp4: Permission denied
+Error opening output file /data/share/projects/ayon/MovieNight/shot/work/rendering/render/LaEstrategiaDelCaracol_MainRender_v001/Poster/Image_h264.mp4.
+Error opening output files: Permission denied
+```
+
+When mounted on lenovo:
+
+```
+$ touch /data/share/projects/ayon/MovieNight/shot/work/rendering/render/hello
+$ touch /data/share/projects/ayon/MovieNight/shot/work/rendering/render/LaEstrategiaDelCaracol_MainRender_v001/hello
+touch: cannot touch '/data/share/projects/ayon/MovieNight/shot/work/rendering/render/LaEstrategiaDelCaracol_MainRender_v001/hello': Permission denied
+```
+
+### Reason
+
+```
+$ stat /data/share/projects/ayon/MovieNight/shot/work/rendering/render
+  File: /data/share/projects/ayon/MovieNight/shot/work/rendering/render
+  Size: 4096            Blocks: 8          IO Block: 4096   directory
+Device: 0,105   Inode: 13478       Links: 1
+Access: (0755/drwxr-xr-x)  Uid: ( 1000/ UNKNOWN)   Gid: ( 1000/ UNKNOWN)
+Access: 2026-12-10 15:07:28.000000000 +0100
+Modify: 2026-12-10 15:07:26.000000000 +0100
+Change: 2026-12-10 15:07:26.000000000 +0100
+ Birth: -
+```
+
+```
+$ stat /data/share/projects/ayon/MovieNight/shot/work/rendering/render/LaEstrategiaDelCaracol_MainRender_v001/
+  File: /data/share/projects/ayon/MovieNight/shot/work/rendering/render/LaEstrategiaDelCaracol_MainRender_v001/
+  Size: 4096            Blocks: 8          IO Block: 4096   directory
+Device: 0,105   Inode: 13479       Links: 1
+Access: (0755/drwxr-xr-x)  Uid: ( 1000/ UNKNOWN)   Gid: ( 1000/ UNKNOWN)
+Access: 2026-12-09 16:02:59.000000000 +0100
+Modify: 2026-12-09 16:02:44.000000000 +0100
+Change: 2026-12-09 16:02:44.000000000 +0100
+ Birth: -
+```
+
+On miniboss
+
+```
+$ stat /data/share/projects/ayon/MovieNight/shot/work/rendering/render
+  File: /data/share/projects/ayon/MovieNight/shot/work/rendering/render
+  Size: 4096            Blocks: 8          IO Block: 4096   directory
+Device: 801h/2049d      Inode: 64242898    Links: 63
+Access: (0755/drwxr-xr-x)  Uid: ( 1000/    user)   Gid: ( 1000/    user)
+Access: 2026-12-10 14:07:28.171079638 +0000
+Modify: 2026-12-10 14:07:26.583054211 +0000
+Change: 2026-12-10 14:07:26.583054211 +0000
+ Birth: 2026-10-07 08:10:33.864551118 +0000
+```
+
+```
+$ stat /data/share/projects/ayon/MovieNight/shot/work/rendering/render/LaEstrategiaDelCaracol_MainRender_v001
+  File: /data/share/projects/ayon/MovieNight/shot/work/rendering/render/LaEstrategiaDelCaracol_MainRender_v001
+  Size: 4096            Blocks: 8          IO Block: 4096   directory
+Device: 801h/2049d      Inode: 64259758    Links: 5
+Access: (0755/drwxr-xr-x)  Uid: (    0/    root)   Gid: (    0/    root)
+Access: 2026-12-09 15:02:59.287484052 +0000
+Modify: 2026-12-09 15:02:44.983276723 +0000
+Change: 2026-12-09 15:02:44.983276723 +0000
+ Birth: 2026-12-09 14:26:49.667366826 +0000
+```
+
+```
+$ ls -al /data/share/projects/ayon/MovieNight/shot/work/rendering/render
+[...]
+drwxr-xr-x  5 user user 4096 Dec  4 08:41 BadSanta_test_17/
+drwxr-xr-x  5 root root 4096 Dec  4 11:39 BadSanta_test_19/
+drwxr-xr-x  3 root root 4096 Dec  9 22:23 LaEstrategiaDelCaracol_GifRender_v001/
+drwxr-xr-x  5 root root 4096 Dec  9 15:02 LaEstrategiaDelCaracol_MainRender_v001/
+drwxr-xr-x  5 user user 4096 Oct  7 08:12 MoN_shot_rendering_v001_4-4-3/
+[...]
+```
+
+Probably because of render worker running as `root`?
+
+### Fix
+
+Use a cautious approach for now.
+
+On `miniboss`
+
+```
+# sudo chown -hR --reference=
+sudo chown -hR user:user /data/share/projects/ayon/MovieNight/shot/work/rendering/render
+```
+
+- [x] fixed temporarily
 
 ---
 
