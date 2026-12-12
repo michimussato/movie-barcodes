@@ -78,53 +78,12 @@ print("sys.argv = %s" % sys.argv)
 # `bpy.ops.preferences.addon_enable(module="loom")` works fine though
 
 
-def parse_args(args):
-    parser = argparse.ArgumentParser()
-
-    parser.add_argument(
-        "--frame-start",
-        dest="frame_start",
-        type=int,
-        required=True,
-        # help="Verbosity level.",
-    )
-
-    # ignored for now. can't find resources on bpy.ops.render.image_sequence()
-    # parser.add_argument(
-    #     "--frame-end",
-    #     dest="frame_end",
-    #     type=int,
-    #     required=True,
-    #     # help="Verbosity level.",
-    # )
-
-    # parser.add_argument(
-    #     "--render-anim",
-    #     dest="render_anim",
-    #     action="store_true",
-    #     default=False,
-    #     required=False,
-    #     # help="Verbosity level.",
-    # )
-
-    parsed_known, unknown = parser.parse_known_args(args)
-
-    return parsed_known
-
-
-def main(args):
-
-    parsed_known_args = parse_args(args)
-    print("parsed_known_args %s" % parsed_known_args)
-
-    # sys.exit(1)
+def main():
 
     # Do we also have to disable it again?
     bpy.ops.preferences.addon_enable(module="loom")
 
-
     OVERRIDE_LOOM_OUTPUT_PATHS: bool = True
-
 
     _blend_file: str = os.environ["MOVIE_NIGHT_BLEND_FILE"]
     blend_file: pathlib.Path = pathlib.Path(_blend_file)
@@ -285,8 +244,30 @@ def main(args):
 
     # print(f"Activated GPUs: {activated_gpus}")
 
+    # I'm assuming that the image_sequence operator
+    # is injected by loom:
+    # - https://github.com/p2or/blender-loom/blob/d2395cf87d87226ba3b6c7aae20d2d31d91da75b/loom.py#L3839
+    # - https://github.com/p2or/blender-loom/blob/d2395cf87d87226ba3b6c7aae20d2d31d91da75b/loom.py#L1330-L1342
+    # I can't find any docs
+    # on official Blender references:
+    # - https://docs.blender.org/api/4.5/bpy.ops.render.html#module-bpy.ops.render
+    #
+    # Accepted ranges:
+    # - image_sequence
+    # 2026-12-12 21:23:19:  0: INFO: Executable: "/bin/bash"
+    # 2026-12-12 21:23:19:  0: INFO: Argument: -c "/run/current-system/sw/bin/nix run ${FLAKE_PROD_APP} -- --background ${MOVIE_NIGHT_BLEND_FILE} --python ${MOVIE_NIGHT_PY_SCRIPT} --frame-start-script 1049 --frame-end-script 1049"
+    # 2026-12-12 21:23:19:  0: INFO: Full Command: "/bin/bash" -c "/run/current-system/sw/bin/nix run ${FLAKE_PROD_APP} -- --background ${MOVIE_NIGHT_BLEND_FILE} --python ${MOVIE_NIGHT_PY_SCRIPT} --frame-start-script 1049 --frame-end-script 1049"
+    # 2026-12-12 21:23:19:  0: INFO: Startup Directory: "/bin"  <= Maybe we can fix this
+    #
+    # if blender does not know an argument, this would be the error message:
+    # unknown argument, loading as file: --frame-start-script
+    # Error: Cannot read file "/home/michael/--frame-start-script": No such file or directory
     bpy.ops.render.image_sequence(
-        frames=f"{parsed_known_args.frame_start}",
+        # We want to render every frame for the entire range specified
+        # frame splitting and jumping is performed by Deadline
+        # anyway. Something like:
+        # "1001-1059x16,1001-1059x8,1001-1059x4,1001-1059x2,1001-1059x1"
+        frames=f"{os.environ['LOOM_FRAME_START']}-{os.environ['LOOM_FRAME_END']}",
         isolate_numbers=False,
         render_silent=True,
         digits=4,
@@ -334,6 +315,5 @@ def main(args):
 # to Deadline. Deadline always splits it into multiple arguments.
 
 
-
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    main()
