@@ -149,7 +149,27 @@ blender \
 
 ## With `--python <file>`
 
+> [!IMPORTANT]
+>
+> In theory, the above examples should show how to use the command line args
+> `--frame-start`, `--render-frame`, `--render-anim` etc. 
+> But it seems like loom and blender commandline args are messing things up a bit 
+> because loom presumably implements its own render function which are
+> not related to the `blender --help` documented args.
+> Therefore, we need a wrapper to accept args for loom, leaving the 
+> rest to the Python script.
+
 ```shell
+umask 0022
+export SH_TMP=$(mktemp --tmpdir="/data/share/projects/ayon/MovieNight/shot/work/rendering/.loom/" --suffix=".sh")
+
+tee "${SH_TMP}" < "/home/michael/git/repos/MovieNight/movie-barcodes/blender-stuff/loom_wrapper.sh" | bat --paging=never --file-name "${SH_TMP}" --language Bash -
+chmod a+x "${SH_TMP}"
+echo "${SH_TMP}"
+```
+
+```shell
+umask 0022
 export PY_TMP=$(mktemp --tmpdir="/data/share/projects/ayon/MovieNight/shot/work/rendering/.loom/" --suffix=".py")
 
 tee "${PY_TMP}" < "/home/michael/git/repos/MovieNight/movie-barcodes/blender-stuff/blender.py" | bat --paging=never --file-name "${PY_TMP}" --language Python -
