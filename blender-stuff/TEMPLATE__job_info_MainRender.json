@@ -60,7 +60,7 @@
   },
   "PluginInfo": {
     "Executable": "",
-    "Arguments": "/root/.nix-profile/bin/nix run ${FLAKE_PROD_APP} -- --background ${MOVIE_NIGHT_BLEND_FILE} --python ${MOVIE_NIGHT_PY_SCRIPT} --frame-start <STARTFRAME>",
+    "Arguments": "/data/share/projects/ayon/MovieNight/shot/work/rendering/.loom/tmp.LinJXu9GKT.sh --loom-frame-start=<STARTFRAME> --loom-frame-end=<ENDFRAME>",
     "ShellExecute": true,
     "Shell": "default"
   }
