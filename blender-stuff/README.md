@@ -196,6 +196,26 @@ nix run github:michimussato/flake-prod#blender-4-4-3-app -- --background "/home/
 >
 > In theory, the above examples should show how to use the command line args
 > `--frame-start`, `--render-frame`, `--render-anim` etc. 
+> > I'm assuming that the image_sequence operator
+> > is injected by loom:
+> > - https://github.com/p2or/blender-loom/blob/d2395cf87d87226ba3b6c7aae20d2d31d91da75b/loom.py#L3839
+> > - https://github.com/p2or/blender-loom/blob/d2395cf87d87226ba3b6c7aae20d2d31d91da75b/loom.py#L1330-L1342
+> > I can't find any docs
+> > on official Blender references:
+> > - https://docs.blender.org/api/4.5/bpy.ops.render.html#module-bpy.ops.render
+> > 
+> > Accepted ranges:
+> > - image_sequence
+> > ```
+> > 2026-12-12 21:23:19:  0: INFO: Executable: "/bin/bash"
+> > 2026-12-12 21:23:19:  0: INFO: Argument: -c "/run/current-system/sw/bin/nix run ${FLAKE_PROD_APP} -- --background ${MOVIE_NIGHT_BLEND_FILE} --python ${MOVIE_NIGHT_PY_SCRIPT} --frame-start-script 1049 --frame-end-script 1049"
+> > 2026-12-12 21:23:19:  0: INFO: Full Command: "/bin/bash" -c "/run/current-system/sw/bin/nix run ${FLAKE_PROD_APP} -- --background ${MOVIE_NIGHT_BLEND_FILE} --python ${MOVIE_NIGHT_PY_SCRIPT} --frame-start-script 1049 --frame-end-script 1049"
+> > 2026-12-12 21:23:19:  0: INFO: Startup Directory: "/bin"  <= Maybe we can fix this
+> > ```
+> > 
+> > if blender does not know an argument, this would be the error message:
+> > unknown argument, loading as file: --frame-start-script
+> > Error: Cannot read file "/home/michael/--frame-start-script": No such file or directory
 > But it seems like loom and blender commandline args are messing things up a bit 
 > because loom presumably implements its own render function which are
 > not related to the `blender --help` documented args.
@@ -209,6 +229,101 @@ export PY_TMP=$(mktemp --tmpdir="/data/share/projects/ayon/MovieNight/shot/work/
 tee "${PY_TMP}" < "/home/michael/git/repos/MovieNight/movie-barcodes/blender-stuff/blender.py" | bat --paging=never --file-name "${PY_TMP}" --language Python -
 
 echo "${PY_TMP}"
+```
+
+Full working example:
+- fhs
+- Flake (local)
+- Flake (farm)
+
+Env:
+```shell
+export MOVIE_NIGHT_PROJECT="LaEstrategiaDelCaracol"
+export BLENDER_USER_SCRIPTS="/home/michael/.local/share/AYON/addons/blender_1.1.9/ayon_blender/blender_addon"
+export AYON_SCREENSHOT="/data/share/projects/ayon/MovieNight/shot/publish/texture/textureLaEstrategiaDelCaracolScreenshot/hero/MoN_shot_textureLaEstrategiaDelCaracolScreenshot_hero.jpg"
+export AYON_DATE="/data/share/projects/ayon/MovieNight/shot/publish/texture/textureLaEstrategiaDelCaracolDate/hero/MoN_shot_textureLaEstrategiaDelCaracolDate_hero.png"
+export AYON_BARCODE="/data/share/projects/ayon/MovieNight/shot/publish/texture/textureLaEstrategiaDelCaracolBarcode/hero/MoN_shot_textureLaEstrategiaDelCaracolBarcode_hero.png"
+export AYON_POSTER="/data/share/projects/ayon/MovieNight/shot/publish/texture/textureLaEstrategiaDelCaracolPoster/hero/MoN_shot_textureLaEstrategiaDelCaracolPoster_hero.jpg"
+export RENDER_ROOT="/data/share/projects/ayon/MovieNight/shot/work/rendering/render/LaEstrategiaDelCaracol_v012"
+export PYTHONPATH="/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core:/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/vendor/python:/data/share/tools/AYON-deps/addons/aftereffects_0.3.7:/data/share/tools/AYON-deps/addons/applications_1.4.6:/data/share/tools/AYON-deps/addons/ayon_ocio_1.2.2:/data/share/tools/AYON-deps/addons/ayon_third_party_1.4.0:/data/share/tools/AYON-deps/addons/blender_1.1.9:/data/share/tools/AYON-deps/addons/celaction_0.2.5:/data/share/tools/AYON-deps/addons/cinema4d_0.2.0:/data/share/tools/AYON-deps/addons/clockify_0.2.2:/data/share/tools/AYON-deps/addons/core_1.9.12:/data/share/tools/AYON-deps/addons/deadline_0.7.3:/data/share/tools/AYON-deps/addons/equalizer_0.2.1:/data/share/tools/AYON-deps/addons/flame_1.4.3:/data/share/tools/AYON-deps/addons/fusion_0.4.2:/data/share/tools/AYON-deps/addons/harmony_0.5.4:/data/share/tools/AYON-deps/addons/hiero_0.6.3:/data/share/tools/AYON-deps/addons/houdini_0.10.7:/data/share/tools/AYON-deps/addons/kitsu_1.2.7:/data/share/tools/AYON-deps/addons/marvelous_designer_1.1.3:/data/share/tools/AYON-deps/addons/max_0.5.1:/data/share/tools/AYON-deps/addons/maya_0.6.12:/data/share/tools/AYON-deps/addons/mocha_1.1.0:/data/share/tools/AYON-deps/addons/motionbuilder_0.2.1:/data/share/tools/AYON-deps/addons/nuke_0.4.15:/data/share/tools/AYON-deps/addons/openrv_1.2.3:/data/share/tools/AYON-deps/addons/photoshop_0.4.7:/data/share/tools/AYON-deps/addons/premiere_0.2.3:/data/share/tools/AYON-deps/addons/resolve_0.6.3:/data/share/tools/AYON-deps/addons/silhouette_0.2.2:/data/share/tools/AYON-deps/addons/sitesync_1.3.2:/data/share/tools/AYON-deps/addons/slack_1.3.1:/data/share/tools/AYON-deps/addons/substancedesigner_0.2.1:/data/share/tools/AYON-deps/addons/substancepainter_0.3.6:/data/share/tools/AYON-deps/addons/timers_manager_0.2.0:/data/share/tools/AYON-deps/addons/traypublisher_0.4.5:/data/share/tools/AYON-deps/addons/tvpaint_0.4.3:/data/share/tools/AYON-deps/addons/unreal_0.4.0:/data/share/tools/AYON-deps/addons/zbrush_0.4.1:/data/share/tools/AYON-deps/dependency_packages/ayon_2609041250_linux-rocky9.zip/dependencies"
+export MOVIE_NIGHT_BLEND_FILE="/data/share/projects/ayon/MovieNight/shot/publish/workfile/workfileRendering/hero/MoN_shot_workfileRendering_hero.blend"
+export SHELL="/bin/bash"
+export MOVIE_NIGHT_PY_SCRIPT="/data/share/projects/ayon/MovieNight/shot/work/rendering/.loom/tmp.hKvw6S7dLx.py"
+export FLAKE_PROD_APP="github:michimussato/flake-prod#blender-4-4-3-app-xvfb"
+export RESOLUTION_PERCENTAGE="50"
+export SAMPLES="0"
+export DENOISER_ENABLE="0"
+export MOTION_BLUR_ENABLE="0"
+```
+
+Pure command line (fhs)
+```shell
+/data/share/tools/blender-4.4.3-linux-x64/blender \
+    --python-use-system-env \
+    --enable-autoexec \
+    --verbose 4 \
+    --debug \
+    --debug-cycles \
+    --debug-ffmpeg \
+    --background \
+    /data/share/projects/ayon/MovieNight/shot/publish/workfile/workfileRendering/hero/MoN_shot_workfileRendering_hero.blend \
+    --python \
+    /data/share/projects/ayon/MovieNight/shot/work/rendering/.loom/tmp.hKvw6S7dLx.py \
+    -- \
+        --py-frame-start=1017 \
+        --py-frame-end=1018
+```
+
+Flake command (lobal)
+```shell
+nix run github:michimussato/flake-prod#blender-4-4-3-app \
+    -- \
+        --background \
+        /data/share/projects/ayon/MovieNight/shot/publish/workfile/workfileRendering/hero/MoN_shot_workfileRendering_hero.blend \
+        --python \
+        /data/share/projects/ayon/MovieNight/shot/work/rendering/.loom/tmp.hKvw6S7dLx.py \
+        -- \
+            --py-frame-start=1017 \
+            --py-frame-end=1018
+```
+
+Flake command (Farm)
+```shell
+nix run github:michimussato/flake-prod#blender-4-4-3-app-xvfb \
+    -- \
+        --background \
+        /data/share/projects/ayon/MovieNight/shot/publish/workfile/workfileRendering/hero/MoN_shot_workfileRendering_hero.blend \
+        --python \
+        /data/share/projects/ayon/MovieNight/shot/work/rendering/.loom/tmp.hKvw6S7dLx.py \
+        -- \
+            --py-frame-start=1017 \
+            --py-frame-end=1018
+```
+
+To verify that the denoiser is disabled when we disabled via env/Python script
+while it is actually enabled in the `.blend` file:
+```
+[...]
+2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787297 20078 scene.cpp:577] Requested features:
+2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787304 20078 scene.cpp:578] Use BSDF True
+2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787309 20078 scene.cpp:579] Use Emission True
+2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787313 20078 scene.cpp:581] Use Volume False
+2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787318 20078 scene.cpp:582] Use Bump False
+2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787322 20078 scene.cpp:583] Use Voronoi False
+2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787328 20078 scene.cpp:585] Use Shader Raytrace False
+2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787331 20078 scene.cpp:587] Use MNEE False
+2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787335 20078 scene.cpp:588] Use Transparent False
+2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787340 20078 scene.cpp:590] Use Denoising False
+2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787345 20078 scene.cpp:591] Use Path Tracing True
+2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787349 20078 scene.cpp:593] Use Hair False
+2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787353 20078 scene.cpp:594] Use Pointclouds False
+2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787358 20078 scene.cpp:596] Use Object Motion False
+2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787362 20078 scene.cpp:598] Use Baking False
+2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787367 20078 scene.cpp:599] Use Subsurface True
+2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787371 20078 scene.cpp:600] Use Volume False
+2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787375 20078 scene.cpp:601] Use Patch Evaluation False
+2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787380 20078 scene.cpp:603] Use Shadow Catcher False
+[...]
 ```
 
 Set `MOVIE_NIGHT_PROJECT`

@@ -71,6 +71,7 @@ print("sys.argv = %s" % sys.argv)
 # ['/data/share/tools/blender-4.4.3-linux-x64/blender', '--python-use-system-env', '--enable-autoexec', '--verbose', '4', '--debug', '--debug-cycles', '--debug-ffmpeg', '--background', '/data/share/projects/ayon/MovieNight/shot/publish/workfile/workfileRendering/hero/MoN_shot_workfileRendering_hero.blend', '--python', '/data/share/projects/ayon/MovieNight/env.tmp.py', '--frame-start', '1001', '--frame-end', '1001', '--render-anim']
 
 
+# https://blender.stackexchange.com/a/134596
 class ArgumentParserForBlender(argparse.ArgumentParser):
     """
     This class is identical to its superclass, except for the parse_args
@@ -101,14 +102,37 @@ class ArgumentParserForBlender(argparse.ArgumentParser):
             return []
 
     # overrides superclass
-    def parse_args(self):
+    def parse_args(self, args=None, namespace=None):
         """
         This method is expected to behave identically as in the superclass,
         except that the sys.argv list will be pre-processed using
         _get_argv_after_doubledash before. See the docstring of the class for
         usage examples and details.
         """
-        return super().parse_args(args=self._get_argv_after_doubledash())
+        return super().parse_args(
+            args=self._get_argv_after_doubledash(),
+            namespace=namespace,
+        )
+
+    def parse_known_args(self, args=None, namespace=None):
+        return super().parse_known_args(
+            args=self._get_argv_after_doubledash(),
+            namespace=namespace,
+        )
+
+
+    # def parse_args(self, args=None, namespace=None):
+    #     args, argv = self.parse_known_args(args, namespace)
+    #     if argv:
+    #         msg = _('unrecognized arguments: %s') % ' '.join(argv)
+    #         if self.exit_on_error:
+    #             self.error(msg)
+    #         else:
+    #             raise ArgumentError(None, msg)
+    #     return args
+
+    # def parse_known_args(self, args=None, namespace=None):
+    #     return self._parse_known_args2(args, namespace, intermixed=False)
 
 # parser = ArgumentParserForBlender()
 
@@ -153,7 +177,7 @@ def parse_args(args):
 
     # print("args = %s" % args)
 
-    parsed_known = parser.parse_args()
+    parsed_known = parser.parse_args(args)
 
     return parsed_known
 
@@ -199,7 +223,7 @@ def main(args):
     # LOOM_PG_scene_settings.frame_input
     # bpy.data.scenes["Scene"].loom.guess_frames()
     # bpy.data.scenes["Scene"].loom.frame_input = bpy.context.scene.frame_current
-    bpy.data.scenes["Scene"].loom.command_line = False
+    # bpy.data.scenes["Scene"].loom.command_line = False
 
     # Todo:
     #  - [x] use absoute path for MOVIE_NIGHT_TEXTURE node
@@ -230,25 +254,45 @@ def main(args):
         parents=True,
     )
 
-    bpy.data.scenes["Scene"].render.filepath = \
-        render_root.joinpath(
-            "LineArt",
-            "api_022-01_192_0001.exr",
-        ).as_posix()  # Todo: change the file name after test
+    # Set EXR to Float (half)
+    # - https://docs.blender.org/api/4.4/bpy.types.ImageFormatSettings.html?utm_source=blender-4.4.3#bpy.types.ImageFormatSettings.color_depth
+    bpy.data.scenes["Scene"].render.image_settings.color_depth = "16"
+    out_root = render_root.joinpath(
+        "EXR",
+        # "image.####.exr",  # padding only works when rendering "animation"
+    )
+    # bpy.data.scenes["Scene"].render.filepath = \
+    #     render_root.joinpath(
+    #         "EXR",
+    #         "image.####.exr",  # padding only works when rendering "animation"
+    #     ).as_posix()  # Todo: change the file name after test
+    # Don't re-render if resulting file already exists
+    bpy.data.scenes["Scene"].render.use_overwrite = False
 
-    bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.AND"].base_path = \
-        render_root.joinpath(
-            "AnD",
-        ).as_posix()
+    # THIS GETS DISABLED
+    # bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.AND"].base_path = \
+    #     render_root.joinpath(
+    #         "AnD",
+    #     ).as_posix()
     # This had no effect:
     # bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.AND"].save_as_render = False
     # This seems to have an effect:
     # - no effect if used individually?
     bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.AND"].mute = True
 
+    # https://docs.blender.org/api/4.4/bpy.types.ImageFormatSettings.html?utm_source=blender-4.4.3#bpy.types.ImageFormatSettings.file_format
+    bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.POSTER"].format.file_format = "PNG"
+    # https://docs.blender.org/api/4.4/bpy.types.ImageFormatSettings.html?utm_source=blender-4.4.3#bpy.types.ImageFormatSettings.color_mode
+    bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.POSTER"].format.color_mode = "RGB"
+    bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.POSTER"].format.color_depth = "8"
+    # https://docs.blender.org/api/4.4/bpy.types.ImageFormatSettings.html?utm_source=blender-4.4.3#bpy.types.ImageFormatSettings.compression
+    bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.POSTER"].format.compression = 0
+    # Set base_path here.
+    # final file name will be provided in the render function
     bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.POSTER"].base_path = \
         render_root.joinpath(
             "Poster",
+            #"image.####.png",
         ).as_posix()
 
     # As a next step:
@@ -374,11 +418,19 @@ def main(args):
         bpy.ops.preferences.addon_disable(module="loom")
 
     else:
-        for frame in range(parsed_known_args.frame_start, parsed_known_args.frame_end):
+        for frame in range(parsed_known_args.frame_start, parsed_known_args.frame_end+1):
             # https://docs.blender.org/api/4.5/bpy.ops.render.html#bpy.ops.render.render
             bpy.data.scenes["Scene"].frame_set(frame)
-            # bpy.data.scenes["Scene"].render.filepath = f"//frame_{frame:04d}.png"
-            bpy.ops.render.render(write_still=True)
+            # write_still=True implies that no automatic frame numbering
+            # will be applied. We must take care of this manually.
+            bpy.data.scenes["Scene"].render.filepath = out_root.joinpath(
+                # f"image.{frame:04d}.exr"
+                f"image.{frame}.exr"
+            ).as_posix()
+            # write_still=False will not write the EXR
+            bpy.ops.render.render(
+                write_still=True,
+            )
 
 
 # with xterm

@@ -15,6 +15,12 @@
 # etc.
 # as shown in the exec command further down
 
+# An alternative:
+# - https://stackoverflow.com/a/10863965/2207196
+# - https://stackoverflow.com/a/71455504/2207196
+
+# wrapper is now fully obsolete
+
 export LOOM_FRAME_START
 export LOOM_FRAME_END
 
