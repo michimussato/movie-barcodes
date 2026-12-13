@@ -149,6 +149,49 @@ blender \
 
 ## With `--python <file>`
 
+Expand sequences in Bash:
+
+```
+printf '%s\n' {1001..1001} | paste -sd,
+seq -s, 1001 +1 1001
+seq --separator="," 1001 +1 1001
+```
+
+```
+nix run github:michimussato/flake-prod#blender-4-4-3-app -- --background "/home/michael/Downloads/test.blend" --render-output /data/share/projects/ayon/MovieNight/shot/work/rendering/render/RENDER_TEST/render####.png --render-frame 1001..1001 --render-anim
+# 1001-1010
+
+nix run github:michimussato/flake-prod#blender-4-4-3-app -- --background "/home/michael/Downloads/test.blend" --render-output /data/share/projects/ayon/MovieNight/shot/work/rendering/render/RENDER_TEST/render####.png --frame-start 1001 --frame-end 1002
+# nothing
+
+nix run github:michimussato/flake-prod#blender-4-4-3-app -- --background "/home/michael/Downloads/test.blend" --render-output /data/share/projects/ayon/MovieNight/shot/work/rendering/render/RENDER_TEST/render####.png --frame-start 1001 --frame-end 1002 --render-anim
+# 1001-1002
+
+nix run github:michimussato/flake-prod#blender-4-4-3-app -- --background "/home/michael/Downloads/test.blend" --render-output /data/share/projects/ayon/MovieNight/shot/work/rendering/render/RENDER_TEST/render####.png --frame-start 1001 --frame-end 1002 --render-ani
+# 1001,1003
+
+nix run github:michimussato/flake-prod#blender-4-4-3-app -- --background "/home/michael/Downloads/test.blend" --render-output /data/share/projects/ayon/MovieNight/shot/work/rendering/render/RENDER_TEST/render####.png --render-frame 1001..1010 --frame-jump 3
+# 1001-1010
+
+nix run github:michimussato/flake-prod#blender-4-4-3-app -- --background "/home/michael/Downloads/test.blend" --render-output /data/share/projects/ayon/MovieNight/shot/work/rendering/render/RENDER_TEST/render####.png --frame-start 1001 --frame-end 1008 --frame-jump 3 --render-anim
+# 1001,1004,1007
+
+# To test
+# Seems syntactically correct: --frame-start 1001 --frame-end +0 --render-anim
+
+####
+
+# This is probably the best implementation
+nix run github:michimussato/flake-prod#blender-4-4-3-app -- --background "/home/michael/Downloads/test.blend" --render-output /data/share/projects/ayon/MovieNight/shot/work/rendering/render/RENDER_TEST/render####.png --render-frame 1001..1001
+# 1001
+
+nix run github:michimussato/flake-prod#blender-4-4-3-app -- --background "/home/michael/Downloads/test.blend" --render-output /data/share/projects/ayon/MovieNight/shot/work/rendering/render/RENDER_TEST/render####.png --render-frame 1001..1002
+* 1001-1002
+
+nix run github:michimussato/flake-prod#blender-4-4-3-app -- --background "/home/michael/Downloads/test.blend" --render-output /data/share/projects/ayon/MovieNight/shot/work/rendering/render/RENDER_TEST/render####.png --render-frame $(seq -s, 1001 +2 1010)
+# 1001,1003.1005,1007,1009
+```
+
 > [!IMPORTANT]
 >
 > In theory, the above examples should show how to use the command line args
@@ -158,15 +201,6 @@ blender \
 > not related to the `blender --help` documented args.
 > Therefore, we need a wrapper to accept args for loom, leaving the 
 > rest to the Python script.
-
-```shell
-umask 0022
-export SH_TMP=$(mktemp --tmpdir="/data/share/projects/ayon/MovieNight/shot/work/rendering/.loom/" --suffix=".sh")
-
-tee "${SH_TMP}" < "/home/michael/git/repos/MovieNight/movie-barcodes/blender-stuff/loom_wrapper.sh" | bat --paging=never --file-name "${SH_TMP}" --language Bash -
-chmod a+x "${SH_TMP}"
-echo "${SH_TMP}"
-```
 
 ```shell
 umask 0022
