@@ -65,7 +65,6 @@ import pathlib
 import bpy
 import sys
 
-import argparse
 
 print("sys.argv = %s" % sys.argv)
 # ['/data/share/tools/blender-4.4.3-linux-x64/blender', '--python-use-system-env', '--enable-autoexec', '--verbose', '4', '--debug', '--debug-cycles', '--debug-ffmpeg', '--background', '/data/share/projects/ayon/MovieNight/shot/publish/workfile/workfileRendering/hero/MoN_shot_workfileRendering_hero.blend', '--python', '/data/share/projects/ayon/MovieNight/env.tmp.py', '--frame-start', '1001', '--frame-end', '1001', '--render-anim']
@@ -77,13 +76,14 @@ print("sys.argv = %s" % sys.argv)
 # - https://projects.blender.org/blender/blender/issues/87629
 # `bpy.ops.preferences.addon_enable(module="loom")` works fine though
 
+USE_LOOM_ADDON = False
+
 
 def main():
 
-    # Do we also have to disable it again?
-    bpy.ops.preferences.addon_enable(module="loom")
-
-    OVERRIDE_LOOM_OUTPUT_PATHS: bool = True
+    if USE_LOOM_ADDON:
+        # Do we also have to disable it again?
+        bpy.ops.preferences.addon_enable(module="loom")
 
     _blend_file: str = os.environ["MOVIE_NIGHT_BLEND_FILE"]
     blend_file: pathlib.Path = pathlib.Path(_blend_file)
@@ -124,41 +124,69 @@ def main():
     #        `/home/michael/Documents/Obsidian/Michael/Projects/Ap n Daun Movie Night/fonts/kalieb_luxury_font_purchased_003.xcf`
     # bpy.data.images["MOVIE_NIGHT_TEXTURE"].filepath = "/data/share/projects/ayon/MovieNight/shot/publish/texture/textureMovieNightFontTexture/hero/MoN_shot_textureMovieNightFontTexture_hero.png"
 
-    if OVERRIDE_LOOM_OUTPUT_PATHS:
-        movie_night_project: str = os.environ["MOVIE_NIGHT_PROJECT"]
+    # if OVERRIDE_LOOM_OUTPUT_PATHS:
+    # movie_night_project: str = os.environ["MOVIE_NIGHT_PROJECT"]
 
-        # Default render root is:
-        # `//render`
-        # `//` means `relative to the .blend file`
-        #
-        # Override here to set absolute path
-        # so that the render does not end up
-        # where the `hero` blend file lives
-        # (`/data/share/projects/ayon/MovieNight/shot/publish/workfile/workfileRendering/hero/`).
-        #
-        # For now, we set to
-        # `/data/share/projects/ayon/MovieNight/shot/work/rendering/render/`
-        # but this is arbitrary. Maybe there is
-        # a better target directory.
-        render_root: pathlib.Path = pathlib.Path(os.environ["RENDER_ROOT"])
-        render_root.mkdir(
-            exist_ok=True,
-            parents=True,
-        )
+    # Default render root is:
+    # `//render`
+    # `//` means `relative to the .blend file`
+    #
+    # Override here to set absolute path
+    # so that the render does not end up
+    # where the `hero` blend file lives
+    # (`/data/share/projects/ayon/MovieNight/shot/publish/workfile/workfileRendering/hero/`).
+    #
+    # For now, we set to
+    # `/data/share/projects/ayon/MovieNight/shot/work/rendering/render/`
+    # but this is arbitrary. Maybe there is
+    # a better target directory.
+    render_root: pathlib.Path = pathlib.Path(os.environ["RENDER_ROOT"])
+    render_root.mkdir(
+        exist_ok=True,
+        parents=True,
+    )
 
-        bpy.data.scenes["Scene"].render.filepath = \
-            render_root.joinpath(
-                "LineArt",
-                "api_022-01_192_0001.exr",
-            ).as_posix()  # Todo: change the file name after test
-        bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.AND"].base_path = \
-            render_root.joinpath(
-                "AnD",
-            ).as_posix()
-        bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.POSTER"].base_path = \
-            render_root.joinpath(
-                "Poster",
-            ).as_posix()
+    bpy.data.scenes["Scene"].render.filepath = \
+        render_root.joinpath(
+            "LineArt",
+            "api_022-01_192_0001.exr",
+        ).as_posix()  # Todo: change the file name after test
+
+    bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.AND"].base_path = \
+        render_root.joinpath(
+            "AnD",
+        ).as_posix()
+    # This had no effect:
+    # bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.AND"].save_as_render = False
+    # This seems to have an effect:
+    bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.AND"].mute = True
+
+    bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.POSTER"].base_path = \
+        render_root.joinpath(
+            "Poster",
+        ).as_posix()
+
+    # As a next step:
+    # Instead of handing it over to Loom, we could set
+    # the correct output paths here and get rid or the
+    # wrapper script again. But that's just
+    # an idea with no proof of concept yet.
+    #
+    #
+    # This is the full EXR and is the basis for comp further down
+    # the pipeline
+    # bpy.data.scenes["Scene"].render.filepath
+    # bpy.data.scenes["Scene"].render.use_overwrite <= potentially disable
+    #
+    # FILE_OUTPUT.POSTER
+    # bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.POSTER"].name str
+    # bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.POSTER"].base_path str
+    #
+    # FILE_OUTPUT.AND
+    # We probably don't even need that: bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.AND"].save_as_render bool
+    # - [ ] let's disable this and see if it causes problems
+    # bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.AND"].name str
+    # bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.AND"].base_path str
 
     # set the texture file paths in the texture nodes
     # for node in nodes:
@@ -262,20 +290,21 @@ def main():
     # if blender does not know an argument, this would be the error message:
     # unknown argument, loading as file: --frame-start-script
     # Error: Cannot read file "/home/michael/--frame-start-script": No such file or directory
-    bpy.ops.render.image_sequence(
-        # We want to render every frame for the entire range specified
-        # frame splitting and jumping is performed by Deadline
-        # anyway. Something like:
-        # "1001-1059x16,1001-1059x8,1001-1059x4,1001-1059x2,1001-1059x1"
-        frames=f"{os.environ['LOOM_FRAME_START']}-{os.environ['LOOM_FRAME_END']}",
-        isolate_numbers=False,
-        render_silent=True,
-        digits=4,
-        validate_scene=False,
-        render_preset='EMPTY',
-    )
+    if USE_LOOM_ADDON:
+        bpy.ops.render.image_sequence(
+            # We want to render every frame for the entire range specified
+            # frame splitting and jumping is performed by Deadline
+            # anyway. Something like:
+            # "1001-1059x16,1001-1059x8,1001-1059x4,1001-1059x2,1001-1059x1"
+            frames=f"{os.environ['LOOM_FRAME_START']}-{os.environ['LOOM_FRAME_END']}",
+            isolate_numbers=False,
+            render_silent=True,
+            digits=4,
+            validate_scene=False,
+            render_preset='EMPTY',
+        )
 
-    bpy.ops.preferences.addon_disable(module="loom")
+        bpy.ops.preferences.addon_disable(module="loom")
 
 
 # with xterm
@@ -303,7 +332,6 @@ def main():
 # This would be better
 # argv[10] = --python-expr
 # argv[11] = import bpy;bpy.ops.render.image_sequence(frames='1001', isolate_numbers=False, render_silent=True, digits=4, render_preset='EMPTY')
-
 
 
 # nix develop github:michimussato/flake-prod#blender-4-4-3-devshell

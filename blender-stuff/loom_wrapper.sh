@@ -1,5 +1,20 @@
 #!/usr/bin/env bash
 
+# This is not used anymore but we
+# keep it for reference
+#
+# When the loom addon is used, we implement
+# this wrapper. Usage:
+# loom_wrapper.sh --loom-frame-start=1001 --loom-frame-end=1010
+#
+# We the MUST not specify blender native args, such as
+# --frame-start
+# --frame-end
+# --render-anim
+# --render-frame
+# etc.
+# as shown in the exec command further down
+
 export LOOM_FRAME_START
 export LOOM_FRAME_END
 
