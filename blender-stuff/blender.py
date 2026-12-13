@@ -65,9 +65,52 @@ import pathlib
 import bpy
 import sys
 
+import argparse
 
 print("sys.argv = %s" % sys.argv)
 # ['/data/share/tools/blender-4.4.3-linux-x64/blender', '--python-use-system-env', '--enable-autoexec', '--verbose', '4', '--debug', '--debug-cycles', '--debug-ffmpeg', '--background', '/data/share/projects/ayon/MovieNight/shot/publish/workfile/workfileRendering/hero/MoN_shot_workfileRendering_hero.blend', '--python', '/data/share/projects/ayon/MovieNight/env.tmp.py', '--frame-start', '1001', '--frame-end', '1001', '--render-anim']
+
+
+class ArgumentParserForBlender(argparse.ArgumentParser):
+    """
+    This class is identical to its superclass, except for the parse_args
+    method (see docstring). It resolves the ambiguity generated when calling
+    Blender from the CLI with a python script, and both Blender and the script
+    have arguments. E.g., the following call will make Blender crash because
+    it will try to process the script's -a and -b flags:
+    >>> blender --python my_script.py -a 1 -b 2
+
+    To bypass this issue this class uses the fact that Blender will ignore all
+    arguments given after a double-dash ('--'). The approach is that all
+    arguments before '--' go to Blender, arguments after go to the script.
+    The following calls work fine:
+    >>> blender --python my_script.py -- -a 1 -b 2
+    >>> blender --python my_script.py --
+    """
+
+    def _get_argv_after_doubledash(self):
+        """
+        Given the sys.argv as a list of strings, this method returns the
+        sublist right after the '--' element (if present, otherwise returns
+        an empty list).
+        """
+        try:
+            idx = sys.argv.index("--")
+            return sys.argv[idx+1:] # the list after '--'
+        except ValueError as e: # '--' not in the list:
+            return []
+
+    # overrides superclass
+    def parse_args(self):
+        """
+        This method is expected to behave identically as in the superclass,
+        except that the sys.argv list will be pre-processed using
+        _get_argv_after_doubledash before. See the docstring of the class for
+        usage examples and details.
+        """
+        return super().parse_args(args=self._get_argv_after_doubledash())
+
+# parser = ArgumentParserForBlender()
 
 
 # Enable Loom
@@ -79,7 +122,48 @@ print("sys.argv = %s" % sys.argv)
 USE_LOOM_ADDON = False
 
 
-def main():
+def parse_args(args):
+    parser = ArgumentParserForBlender()
+
+    parser.add_argument(
+        "--py-frame-start",
+        dest="frame_start",
+        type=int,
+        required=True,
+        # help="Verbosity level.",
+    )
+
+    # ignored for now. can't find resources on bpy.ops.render.image_sequence()
+    parser.add_argument(
+        "--py-frame-end",
+        dest="frame_end",
+        type=int,
+        required=True,
+        # help="Verbosity level.",
+    )
+
+    # parser.add_argument(
+    #     "--render-anim",
+    #     dest="render_anim",
+    #     action="store_true",
+    #     default=False,
+    #     required=False,
+    #     # help="Verbosity level.",
+    # )
+
+    # print("args = %s" % args)
+
+    parsed_known = parser.parse_args()
+
+    return parsed_known
+
+
+def main(args):
+
+    parsed_known_args = parse_args(args)
+    print("parsed_known_args %s" % parsed_known_args)
+
+    # sys.exit(1)
 
     if USE_LOOM_ADDON:
         # Do we also have to disable it again?
@@ -159,6 +243,7 @@ def main():
     # This had no effect:
     # bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.AND"].save_as_render = False
     # This seems to have an effect:
+    # - no effect if used individually?
     bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.AND"].mute = True
 
     bpy.data.scenes["Scene"].node_tree.nodes["FILE_OUTPUT.POSTER"].base_path = \
@@ -272,24 +357,6 @@ def main():
 
     # print(f"Activated GPUs: {activated_gpus}")
 
-    # I'm assuming that the image_sequence operator
-    # is injected by loom:
-    # - https://github.com/p2or/blender-loom/blob/d2395cf87d87226ba3b6c7aae20d2d31d91da75b/loom.py#L3839
-    # - https://github.com/p2or/blender-loom/blob/d2395cf87d87226ba3b6c7aae20d2d31d91da75b/loom.py#L1330-L1342
-    # I can't find any docs
-    # on official Blender references:
-    # - https://docs.blender.org/api/4.5/bpy.ops.render.html#module-bpy.ops.render
-    #
-    # Accepted ranges:
-    # - image_sequence
-    # 2026-12-12 21:23:19:  0: INFO: Executable: "/bin/bash"
-    # 2026-12-12 21:23:19:  0: INFO: Argument: -c "/run/current-system/sw/bin/nix run ${FLAKE_PROD_APP} -- --background ${MOVIE_NIGHT_BLEND_FILE} --python ${MOVIE_NIGHT_PY_SCRIPT} --frame-start-script 1049 --frame-end-script 1049"
-    # 2026-12-12 21:23:19:  0: INFO: Full Command: "/bin/bash" -c "/run/current-system/sw/bin/nix run ${FLAKE_PROD_APP} -- --background ${MOVIE_NIGHT_BLEND_FILE} --python ${MOVIE_NIGHT_PY_SCRIPT} --frame-start-script 1049 --frame-end-script 1049"
-    # 2026-12-12 21:23:19:  0: INFO: Startup Directory: "/bin"  <= Maybe we can fix this
-    #
-    # if blender does not know an argument, this would be the error message:
-    # unknown argument, loading as file: --frame-start-script
-    # Error: Cannot read file "/home/michael/--frame-start-script": No such file or directory
     if USE_LOOM_ADDON:
         bpy.ops.render.image_sequence(
             # We want to render every frame for the entire range specified
@@ -305,6 +372,13 @@ def main():
         )
 
         bpy.ops.preferences.addon_disable(module="loom")
+
+    else:
+        for frame in range(parsed_known_args.frame_start, parsed_known_args.frame_end):
+            # https://docs.blender.org/api/4.5/bpy.ops.render.html#bpy.ops.render.render
+            bpy.data.scenes["Scene"].frame_set(frame)
+            # bpy.data.scenes["Scene"].render.filepath = f"//frame_{frame:04d}.png"
+            bpy.ops.render.render(write_still=True)
 
 
 # with xterm
@@ -344,4 +418,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])
