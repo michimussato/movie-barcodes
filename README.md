@@ -264,7 +264,9 @@ Resources:
 > [!NOTE]
 >
 > Dithering:
-> `-sws_dither` a_dither
+> Option: `-sws_dither` 
+> - `a_dither` for low quality gif
+> - `ed` for high quality gif
 > - https://ffmpeg.org/ffmpeg-scaler.html
 
 ```shell
@@ -339,10 +341,8 @@ ffmpeg \
     -i ./2-pass/palette.png \
     -filter_complex "fps=24,scale=480:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=1:diff_mode=rectangle" \
     -y \
+    -sws_dither bayer \
     ./2-pass/output_hq_bayer.gif
-
-
-a_dither
 ```
 
 ## WebM autoplay
