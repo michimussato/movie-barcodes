@@ -11,5 +11,8 @@ curl \
 # GifRender
 # Fetch parent JobID first
 curl \
-    --json @job_info_GifRender.json \
+    --json @job_info_GifRender_LQ.json \
+    http://miniboss.meemoo.lan:8899/api/jobs | jq
+curl \
+    --json @job_info_GifRender_HQ.json \
     http://miniboss.meemoo.lan:8899/api/jobs | jq

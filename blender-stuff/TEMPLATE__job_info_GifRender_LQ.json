@@ -35,11 +35,11 @@
     "UserName": "michael",
     "IncludeEnvironment": false,
     "UseJobEnvironmentOnly": false,
-    "Name": "Gif Render - <MOVIE>_vXXX/Poster/poster.*.png - <MOVIE>",
-    "OutputDirectory0": "/data/share/projects/ayon/MovieNight/shot/work/rendering/render/<MOVIE>_vXXX/gif",
+    "Name": "Gif Render LQ - <MOVIE>_vXXX/Poster/poster.*.png - <MOVIE>",
+    "OutputDirectory0": "/data/share/projects/ayon/MovieNight/shot/work/rendering/render/<MOVIE>_vXXX/gif_lq",
     "EnvironmentKeyValue0": "SHELL=/bin/bash",
     "EnvironmentKeyValue1": "INPUT=/data/share/projects/ayon/MovieNight/shot/work/rendering/render/<MOVIE>_vXXX/Poster/poster.*.png",
-    "EnvironmentKeyValue2": "OUTPUT=/data/share/projects/ayon/MovieNight/shot/work/rendering/render/<MOVIE>_vXXX/gif/MoN_shot_renderRendering.gif"
+    "EnvironmentKeyValue2": "OUTPUT=/data/share/projects/ayon/MovieNight/shot/work/rendering/render/<MOVIE>_vXXX/gif_lq/MoN_shot_renderRendering.gif"
   },
   "PluginInfo": {
     "Executable": "",
