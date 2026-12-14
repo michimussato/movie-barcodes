@@ -9,10 +9,25 @@
 * [Command Line Render](#command-line-render)
   * [With `--python-expr `](#with---python-expr-expr)
   * [With `--python `](#with---python-file)
+    * [Env](#env)
+    * [Tmux](#tmux)
+    * [Render Log (Optional)](#render-log-optional)
+    * [Pure command line (fhs)](#pure-command-line-fhs)
+    * [Flake command (local)](#flake-command-local)
+    * [Flake command (Farm)](#flake-command-farm)
+      * [Current Farm Command](#current-farm-command)
+    * [Check that the setting from the Python file are applied to the Render Process](#check-that-the-setting-from-the-python-file-are-applied-to-the-render-process)
   * [Blender as a Review Player](#blender-as-a-review-player)
   * [Render Settings](#render-settings)
   * [File Output Nodes](#file-output-nodes)
 * [Known Issues](#known-issues)
+  * [`ayon_core`](#ayon_core)
+  * [`otio_burnin`](#otio_burnin)
+    * [Issue](#issue)
+      * [`ImportError: /data/share/tools/AYON-1.6.3-linux-rocky9/lib/select.cpython-311-x86_64-linux-gnu.so: cannot open shared object file: Operation not permitted`](#importerror-datasharetoolsayon-163-linux-rocky9libselectcpython-311-x86_64-linux-gnuso-cannot-open-shared-object-file-operation-not-permitted)
+      * [`PermissionError: [Errno 1] Operation not permitted: '/data/share/tools/AYON-1.6.3-linux-rocky9/lib/library.zip'`](#permissionerror-errno-1-operation-not-permitted-datasharetoolsayon-163-linux-rocky9liblibraryzip)
+    * [Reason](#reason)
+    * [Fix](#fix)
 * [Deadline](#deadline)
   * [Submit Job](#submit-job)
     * [Main Job](#main-job)
@@ -149,7 +164,7 @@ blender \
 
 ## With `--python <file>`
 
-Expand sequences in Bash:
+Examples to expand sequences in Bash:
 
 ```
 printf '%s\n' {1001..1001} | paste -sd,
@@ -192,38 +207,8 @@ nix run github:michimussato/flake-prod#blender-4-4-3-app -- --background "/home/
 # 1001,1003.1005,1007,1009
 ```
 
-> [!IMPORTANT]
->
-> In theory, the above examples should show how to use the command line args
-> `--frame-start`, `--render-frame`, `--render-anim` etc. 
-> > I'm assuming that the image_sequence operator
-> > is injected by loom:
-> > - https://github.com/p2or/blender-loom/blob/d2395cf87d87226ba3b6c7aae20d2d31d91da75b/loom.py#L3839
-> > - https://github.com/p2or/blender-loom/blob/d2395cf87d87226ba3b6c7aae20d2d31d91da75b/loom.py#L1330-L1342
-> > I can't find any docs
-> > on official Blender references:
-> > - https://docs.blender.org/api/4.5/bpy.ops.render.html#module-bpy.ops.render
-> > 
-> > Accepted ranges:
-> > - image_sequence
-> > ```
-> > 2026-12-12 21:23:19:  0: INFO: Executable: "/bin/bash"
-> > 2026-12-12 21:23:19:  0: INFO: Argument: -c "/run/current-system/sw/bin/nix run ${FLAKE_PROD_APP} -- --background ${MOVIE_NIGHT_BLEND_FILE} --python ${MOVIE_NIGHT_PY_SCRIPT} --frame-start-script 1049 --frame-end-script 1049"
-> > 2026-12-12 21:23:19:  0: INFO: Full Command: "/bin/bash" -c "/run/current-system/sw/bin/nix run ${FLAKE_PROD_APP} -- --background ${MOVIE_NIGHT_BLEND_FILE} --python ${MOVIE_NIGHT_PY_SCRIPT} --frame-start-script 1049 --frame-end-script 1049"
-> > 2026-12-12 21:23:19:  0: INFO: Startup Directory: "/bin"  <= Maybe we can fix this
-> > ```
-> > 
-> > if blender does not know an argument, this would be the error message:
-> > unknown argument, loading as file: --frame-start-script
-> > Error: Cannot read file "/home/michael/--frame-start-script": No such file or directory
-> But it seems like loom and blender commandline args are messing things up a bit 
-> because loom presumably implements its own render function which are
-> not related to the `blender --help` documented args.
-> Therefore, we need a wrapper to accept args for loom, leaving the 
-> rest to the Python script.
-
 ```shell
-umask 0022
+# umask 0022
 export PY_TMP=$(mktemp --tmpdir="/data/share/projects/ayon/MovieNight/shot/work/rendering/.loom/" --suffix=".py")
 
 tee "${PY_TMP}" < "/home/michael/git/repos/MovieNight/movie-barcodes/blender-stuff/blender.py" | bat --paging=never --file-name "${PY_TMP}" --language Python -
@@ -231,12 +216,13 @@ tee "${PY_TMP}" < "/home/michael/git/repos/MovieNight/movie-barcodes/blender-stu
 echo "${PY_TMP}"
 ```
 
-Full working example:
-- fhs
-- Flake (local)
-- Flake (farm)
+Full working examples:
+- [fhs](#command-line-render)
+- [Flake (local)][flake-command-local]
+- [Flake (farm)](#flake-command-farm)
 
-Env:
+### Env
+
 ```shell
 export MOVIE_NIGHT_PROJECT="LaEstrategiaDelCaracol"
 export BLENDER_USER_SCRIPTS="/home/michael/.local/share/AYON/addons/blender_1.1.9/ayon_blender/blender_addon"
@@ -256,8 +242,38 @@ export DENOISER_ENABLE="0"
 export MOTION_BLUR_ENABLE="0"
 ```
 
-Pure command line (fhs)
+### Tmux
+
+We could set up a `tmux` session (optional):
+
 ```shell
+# Create and start `tmux` session
+tmux new -d -s "${MOVIE_NIGHT_PROJECT}" 'nix develop github:michimussato/flake-prod#blender-4-4-3-devshell --command fhs'
+tmux a -t "${MOVIE_NIGHT_PROJECT}"
+```
+
+### Render Log (Optional)
+
+We could wrap the blender command
+
+```shell
+#!/usr/bin/env bash
+
+set -x
+
+RENDER_LOG=./render.log
+env | tee "${RENDER_LOG}"
+
+# /data/share/tools/blender-4.4.3-linux-x64/blender ... 2>&1 | tee --append "${RENDER_LOG}"
+
+set +x
+```
+
+### Pure command line (fhs)
+
+```shell
+# $ nix develop github:michimussato/flake-prod#blender-4-4-3-devshell
+# $ fhs
 /data/share/tools/blender-4.4.3-linux-x64/blender \
     --python-use-system-env \
     --enable-autoexec \
@@ -274,7 +290,8 @@ Pure command line (fhs)
         --py-frame-end=1018
 ```
 
-Flake command (lobal)
+### Flake command (local)
+
 ```shell
 nix run github:michimussato/flake-prod#blender-4-4-3-app \
     -- \
@@ -287,7 +304,8 @@ nix run github:michimussato/flake-prod#blender-4-4-3-app \
             --py-frame-end=1018
 ```
 
-Flake command (Farm)
+### Flake command (Farm)
+
 ```shell
 nix run github:michimussato/flake-prod#blender-4-4-3-app-xvfb \
     -- \
@@ -300,8 +318,38 @@ nix run github:michimussato/flake-prod#blender-4-4-3-app-xvfb \
             --py-frame-end=1018
 ```
 
+#### Current Farm Command
+
+```
+/run/current-system/sw/bin/nix \
+    run ${FLAKE_PROD_APP} \
+    -- \
+        --background \
+        ${MOVIE_NIGHT_BLEND_FILE} \
+        --python ${MOVIE_NIGHT_PY_SCRIPT} \
+        -- \
+            --py-frame-start=<STARTFRAME> \
+            --py-frame-end=<ENDFRAME>
+```
+
+Testing with
+
+```
+/run/current-system/sw/bin/nix \
+    run ${FLAKE_PROD_APP} \
+    -- \
+        --background \
+        --python ${MOVIE_NIGHT_PY_SCRIPT} \
+        -- \
+            --py-frame-start=<STARTFRAME> \
+            --py-frame-end=<ENDFRAME>
+```
+
+### Check that the setting from the Python file are applied to the Render Process
+
 To verify that the denoiser is disabled when we disabled via env/Python script
 while it is actually enabled in the `.blend` file:
+
 ```
 [...]
 2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787297 20078 scene.cpp:577] Requested features:
@@ -325,97 +373,6 @@ while it is actually enabled in the `.blend` file:
 2026-12-13 13:17:14:  0: STDOUT: I1213 13:17:13.787380 20078 scene.cpp:603] Use Shadow Catcher False
 [...]
 ```
-
-Set `MOVIE_NIGHT_PROJECT`
-
-Examples:
-- `"TheWolfOfWallStreet"`
-- `"BadSanta"`
-
-```shell
-# Texture Sets must be published on to Ayon
-# Only 'hero' versions can be used
-
-export MOVIE_NIGHT_PROJECT="TheWolfOfWallStreet"
-```
-
-```shell
-export MOVIE_NIGHT_BLEND_FILE="/data/share/projects/ayon/MovieNight/shot/publish/workfile/workfileRendering/hero/MoN_shot_workfileRendering_hero.blend"
-
-# This is needed for the Loom Addon:
-#  - [ ] move to globally accessible location (/data)
-export BLENDER_USER_SCRIPTS="/home/michael/.local/share/AYON/addons/blender_1.1.9/ayon_blender/blender_addon"
-
-export FRAMES="1001-1059"
-
-export AYON_SCREENSHOT="/data/share/projects/ayon/MovieNight/shot/publish/texture/texture${MOVIE_NIGHT_PROJECT}Screenshot/hero/MoN_shot_texture${MOVIE_NIGHT_PROJECT}Screenshot_hero.jpg"
-export AYON_DATE="/data/share/projects/ayon/MovieNight/shot/publish/texture/texture${MOVIE_NIGHT_PROJECT}Date/hero/MoN_shot_texture${MOVIE_NIGHT_PROJECT}Date_hero.png"
-export AYON_BARCODE="/data/share/projects/ayon/MovieNight/shot/publish/texture/texture${MOVIE_NIGHT_PROJECT}Barcode/hero/MoN_shot_texture${MOVIE_NIGHT_PROJECT}Barcode_hero.png"
-export AYON_POSTER="/data/share/projects/ayon/MovieNight/shot/publish/texture/texture${MOVIE_NIGHT_PROJECT}Poster/hero/MoN_shot_texture${MOVIE_NIGHT_PROJECT}Poster_hero.jpg"
-
-# Note:
-# The output is not versioned
-export RENDER_ROOT="/data/share/projects/ayon/MovieNight/shot/work/rendering/render/${MOVIE_NIGHT_PROJECT}_test_2"
-export RENDER_LOG="${RENDER_ROOT}/render.log"
-
-
-PYTHONPATH="${PYTHONPATH:+:PYTHONPATH}/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/vendor/python:/data/share/tools/AYON-deps/addons/aftereffects_0.3.7:/data/share/tools/AYON-deps/addons/applications_1.4.6:/data/share/tools/AYON-deps/addons/ayon_ocio_1.2.2:/data/share/tools/AYON-deps/addons/ayon_third_party_1.4.0:/data/share/tools/AYON-deps/addons/blender_1.1.9:/data/share/tools/AYON-deps/addons/celaction_0.2.5:/data/share/tools/AYON-deps/addons/cinema4d_0.2.0:/data/share/tools/AYON-deps/addons/clockify_0.2.2:/data/share/tools/AYON-deps/addons/core_1.9.12:/data/share/tools/AYON-deps/addons/deadline_0.7.3:/data/share/tools/AYON-deps/addons/equalizer_0.2.1:/data/share/tools/AYON-deps/addons/flame_1.4.3:/data/share/tools/AYON-deps/addons/fusion_0.4.2:/data/share/tools/AYON-deps/addons/harmony_0.5.4:/data/share/tools/AYON-deps/addons/hiero_0.6.3:/data/share/tools/AYON-deps/addons/houdini_0.10.7:/data/share/tools/AYON-deps/addons/kitsu_1.2.7:/data/share/tools/AYON-deps/addons/marvelous_designer_1.1.3:/data/share/tools/AYON-deps/addons/max_0.5.1:/data/share/tools/AYON-deps/addons/maya_0.6.12:/data/share/tools/AYON-deps/addons/mocha_1.1.0:/data/share/tools/AYON-deps/addons/motionbuilder_0.2.1:/data/share/tools/AYON-deps/addons/nuke_0.4.15:/data/share/tools/AYON-deps/addons/openrv_1.2.3:/data/share/tools/AYON-deps/addons/photoshop_0.4.7:/data/share/tools/AYON-deps/addons/premiere_0.2.3:/data/share/tools/AYON-deps/addons/resolve_0.6.3:/data/share/tools/AYON-deps/addons/silhouette_0.2.2:/data/share/tools/AYON-deps/addons/sitesync_1.3.2:/data/share/tools/AYON-deps/addons/slack_1.3.1:/data/share/tools/AYON-deps/addons/substancedesigner_0.2.1:/data/share/tools/AYON-deps/addons/substancepainter_0.3.6:/data/share/tools/AYON-deps/addons/timers_manager_0.2.0:/data/share/tools/AYON-deps/addons/traypublisher_0.4.5:/data/share/tools/AYON-deps/addons/tvpaint_0.4.3:/data/share/tools/AYON-deps/addons/unreal_0.4.0:/data/share/tools/AYON-deps/addons/zbrush_0.4.1:/data/share/tools/AYON-deps/dependency_packages/ayon_2609041250_linux-rocky9.zip/dependencies"
-PYTHONPATH="/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core${PYTHONPATH:+:$PYTHONPATH}"
-export PYTHONPATH
-# Traceback (most recent call last):
-#   File "/data/share/tools/AYON-deps/addons/blender_1.1.9/ayon_blender/blender_addon/startup/init.py", line 2, in <module>
-#     from ayon_core.pipeline import install_host
-#   File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/pipeline/__init__.py", line 8, in <module>
-#     from .anatomy import Anatomy
-#   File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/pipeline/anatomy/__init__.py", line 1, in <module>
-#     from .exceptions import (
-#   File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/pipeline/anatomy/exceptions.py", line 1, in <module>
-#     from ayon_core.lib.path_templates import TemplateUnsolved
-#   File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/lib/__init__.py", line 8, in <module>
-#     from .local_settings import (
-#   File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/lib/local_settings.py", line 15, in <module>
-#     import platformdirs
-# ModuleNotFoundError: No module named 'platformdirs'
-# 
-# The above exception was the direct cause of the following exception:
-# 
-# Traceback (most recent call last):
-#   File "/data/share/tools/blender-4.4.3-linux-x64/4.4/scripts/modules/bpy/utils/__init__.py", line 142, in _test_import
-#     mod = __import__(module_name)
-#           ^^^^^^^^^^^^^^^^^^^^^^^
-#   File "/data/share/tools/AYON-deps/addons/blender_1.1.9/ayon_blender/blender_addon/startup/init.py", line 5, in <module>
-#     raise ModuleNotFoundError(
-# ModuleNotFoundError: No module named 'platformdirs'. This usually happens if Blender is launched without the --python-use-system-env argument. Make sure you have the Blender application 'Arguments' configured correctly so that Blender has access to the launched context's PYTHONPATH.
-
-# Create and start `tmux` session
-tmux new -d -s "${MOVIE_NIGHT_PROJECT}" 'nix develop github:michimussato/flake-prod#blender-4-4-3-devshell --command fhs'
-tmux a -t "${MOVIE_NIGHT_PROJECT}"
-
-
-set -x
-
-mkdir -p $(dirname "${RENDER_LOG}")
-
-env | tee "${RENDER_LOG}"
-
-file "${AYON_SCREENSHOT}" | tee --append "${RENDER_LOG}"
-file "${AYON_DATE}" | tee --append "${RENDER_LOG}"
-file "${AYON_BARCODE}" | tee --append "${RENDER_LOG}"
-file "${AYON_POSTER}" | tee --append "${RENDER_LOG}"
-
-blender \
-    --background \
-    "${MOVIE_NIGHT_BLEND_FILE}" \
-    --python "${PY_TMP}" \
-    --threads 8 \
-    2>&1 | tee --append "${RENDER_LOG}"
-
-set +x
-```
-
-Todo:
-- [x] possibly set `--render-output <output_dir>` via commandline manually
-- [ ] possibly set frame range via commandline manually
 
 ```
 # Argument Order:
@@ -470,6 +427,8 @@ Poster
 ---
 
 # Known Issues
+
+## `ayon_core`
 
 Blender is calling
 `~/.local/share/AYON/addons/blender_1.1.9/ayon_blender/blender_addon/startup/init.py`
@@ -532,13 +491,266 @@ Traceback (most recent call last):
 ModuleNotFoundError: No module named 'platformdirs'. This usually happens if Blender is launched without the --python-use-system-env argument. Make sure you have the Blender application 'Arguments' configured correctly so that Blender has access to the launched context's PYTHONPATH.
 ```
 
+## `otio_burnin`
+
+### Issue
+
+Error when publishing image sequence
+
+```
+$ ll /data/share/projects/ayon/MovieNight/shot/work/rendering/render/LaEstrategiaDelCaracol_v007/Poster
+total 224680
+drwxrwxrwx 2 root root    4096 Dec 13 00:14 ./
+drwxrwxrwx 6 root root    4096 Dec 12 04:54 ../
+-rw-rw-rw- 1 root root 3895910 Dec 12 00:36 Image1001.png
+[...]
+-rw-rw-rw- 1 root root 3895910 Dec 12 02:36 Image1059.png
+```
+
+#### `ImportError: /data/share/tools/AYON-1.6.3-linux-rocky9/lib/select.cpython-311-x86_64-linux-gnu.so: cannot open shared object file: Operation not permitted`
+
+```
+[...]
+2026/12/13 01:06:14 DEBUG: Executing: run /data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/scripts/otio_burnin.py /home/michael/.local/share/OpenStudioLandscapes/OpenStudioLandscapes-Ayon/logs.temp/tmp9dhxj4xj.json --headless
+2026/12/13 01:06:14 INFO: Traceback (most recent call last):
+  File "__startup__.py", line 137, in run
+  File "console.py", line 27, in run
+  File "start.py", line 84, in <module>
+  File "subprocess.py", line 118, in <module>
+ImportError: /data/share/tools/AYON-1.6.3-linux-rocky9/lib/select.cpython-311-x86_64-linux-gnu.so: cannot open shared object file: Operation not permitted
+
+TRACEBACK: Traceback (most recent call last):
+  File "/data/share/tools/AYON-deps/dependency_packages/ayon_2609041250_linux-rocky9.zip/dependencies/pyblish/plugin.py", line 528, in __explicit_process
+    runner(*args)
+  File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/plugins/publish/extract_burnin.py", line 74, in process
+    self.main_process(instance)
+  File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/plugins/publish/extract_burnin.py", line 373, in main_process
+    run_ayon_launcher_process(*args, **process_kwargs)
+  File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/lib/execute.py", line 335, in run_ayon_launcher_process
+    return run_subprocess(args, env=env, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/lib/execute.py", line 182, in run_subprocess
+    raise RuntimeError(exc_msg)
+RuntimeError: Executing arguments was not successful: "(['/data/share/tools/AYON-1.6.3-linux-rocky9/ayon', 'run', '/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/scripts/otio_burnin.py', '/home/michael/.local/share/OpenStudioLandscapes/OpenStudioLandscapes-Ayon/logs.temp/tmp9dhxj4xj.json', '--headless'],)"Error:
+Traceback (most recent call last):
+  File "__startup__.py", line 137, in run
+  File "console.py", line 27, in run
+  File "start.py", line 84, in <module>
+  File "subprocess.py", line 118, in <module>
+ImportError: /data/share/tools/AYON-1.6.3-linux-rocky9/lib/select.cpython-311-x86_64-linux-gnu.so: cannot open shared object file: Operation not permitted
+```
+
+#### `PermissionError: [Errno 1] Operation not permitted: '/data/share/tools/AYON-1.6.3-linux-rocky9/lib/library.zip'`
+
+```
+[...]
+2026/12/13 00:56:39 DEBUG: Executing: run /data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/scripts/otio_burnin.py /home/michael/.local/share/OpenStudioLandscapes/OpenStudioLandscapes-Ayon/logs.temp/tmpzowhhthb.json --headless
+2026/12/13 00:56:40 INFO: Traceback (most recent call last):
+  File "__startup__.py", line 137, in run
+  File "console.py", line 27, in run
+  File "start.py", line 84, in <module>
+  File "subprocess.py", line 119, in <module>
+  File "<frozen importlib._bootstrap>", line 1176, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1138, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 1078, in _find_spec
+  File "<frozen importlib._bootstrap_external>", line 1507, in find_spec
+  File "<frozen importlib._bootstrap_external>", line 1479, in _get_spec
+  File "<frozen zipimport>", line 169, in find_spec
+  File "<frozen importlib._bootstrap>", line 435, in spec_from_loader
+  File "<frozen importlib._bootstrap_external>", line 798, in spec_from_file_location
+  File "<frozen zipimport>", line 228, in get_filename
+  File "<frozen zipimport>", line 758, in _get_module_code
+  File "<frozen zipimport>", line 592, in _get_data
+PermissionError: [Errno 1] Operation not permitted: '/data/share/tools/AYON-1.6.3-linux-rocky9/lib/library.zip'
+
+TRACEBACK: Traceback (most recent call last):
+  File "/data/share/tools/AYON-deps/dependency_packages/ayon_2609041250_linux-rocky9.zip/dependencies/pyblish/plugin.py", line 528, in __explicit_process
+    runner(*args)
+  File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/plugins/publish/extract_burnin.py", line 74, in process
+    self.main_process(instance)
+  File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/plugins/publish/extract_burnin.py", line 373, in main_process
+    run_ayon_launcher_process(*args, **process_kwargs)
+  File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/lib/execute.py", line 335, in run_ayon_launcher_process
+    return run_subprocess(args, env=env, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/lib/execute.py", line 182, in run_subprocess
+    raise RuntimeError(exc_msg)
+RuntimeError: Executing arguments was not successful: "(['/data/share/tools/AYON-1.6.3-linux-rocky9/ayon', 'run', '/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/scripts/otio_burnin.py', '/home/michael/.local/share/OpenStudioLandscapes/OpenStudioLandscapes-Ayon/logs.temp/tmpzowhhthb.json', '--headless'],)"Error:
+Traceback (most recent call last):
+  File "__startup__.py", line 137, in run
+  File "console.py", line 27, in run
+  File "start.py", line 84, in <module>
+  File "subprocess.py", line 119, in <module>
+  File "<frozen importlib._bootstrap>", line 1176, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1138, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 1078, in _find_spec
+  File "<frozen importlib._bootstrap_external>", line 1507, in find_spec
+  File "<frozen importlib._bootstrap_external>", line 1479, in _get_spec
+  File "<frozen zipimport>", line 169, in find_spec
+  File "<frozen importlib._bootstrap>", line 435, in spec_from_loader
+  File "<frozen importlib._bootstrap_external>", line 798, in spec_from_file_location
+  File "<frozen zipimport>", line 228, in get_filename
+  File "<frozen zipimport>", line 758, in _get_module_code
+  File "<frozen zipimport>", line 592, in _get_data
+PermissionError: [Errno 1] Operation not permitted: '/data/share/tools/AYON-1.6.3-linux-rocky9/lib/library.zip'
+```
+
+### Reason
+
+Unknown.
+
+This is the log output of a successful
+`2026/12/13 01:06:14 DEBUG: Executing: run /data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/scripts/otio_burnin.py /home/michael/.local/share/OpenStudioLandscapes/OpenStudioLandscapes-Ayon/logs.temp/tmp9dhxj4xj.json --headless`
+command:
+
+```
+[...]
+... running: /data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/scripts/otio_burnin.py /home/michael/.local/share/OpenStudioLandscapes/OpenStudioLandscapes-Ayon/logs.temp/tmp8mllnzfz.json
+* Burnin script started
+Filters: drawtext@top_left=fontfile='/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/resources/fonts/LiberationSans/LiberationSans-Regular.ttf':fontsize=42:fontcolor=#FFFFFF@1.0:y_align=font:box=1:boxcolor=#000000@0.5:boxborderw=0|5|0|5:x=5:y=0:text='26-12-14',drawtext@top_right=fontfile='/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/resources/fonts/LiberationSans/LiberationSans-Regular.ttf':fontsize=42:fontcolor=#FFFFFF@1.0:y_align=font:box=1:boxcolor=#000000@0.5:boxborderw=0|5|0|5:x=w-97:y=0:text='v002',drawtext@bottom_right=fontfile='/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/resources/fonts/LiberationSans/LiberationSans-Regular.ttf':fontsize=42:fontcolor=#FFFFFF@1.0:y_align=font:box=1:boxcolor=#000000@0.5:boxborderw=0|5|0|5:x=w-314:y=h-48:text='1001-%{eif\:n+1001\:d\:4}-1059',drawtext@bottom_centered=fontfile='/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/resources/fonts/LiberationSans/LiberationSans-Regular.ttf':fontsize=42:fontcolor=#FFFFFF@1.0:y_align=font:box=1:boxcolor=#000000@0.5:boxborderw=0|5|0|5:x=w/2-tw/2:y=h-48:text='shot',drawtext@bottom_left=fontfile='/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core/resources/fonts/LiberationSans/LiberationSans-Regular.ttf':fontsize=42:fontcolor=#FFFFFF@1.0:y_align=font:box=1:boxcolor=#000000@0.5:boxborderw=0|5|0|5:x=5:y=h-48:text='openstudiolandscapes'
+Launching command: /data/share/tools/AYON-deps/addons_resources/ayon_third_party/ffmpeg_linux_ec85a324/ffmpeg -i "/data/share/projects/ayon/MovieNight/shot/work/rendering/render/LaEstrategiaDelCaracol_v014/Poster/poster_h264.mp4" -filter_script:v "/home/michael/.local/share/OpenStudioLandscapes/OpenStudioLandscapes-Ayon/logs.temp/ayon_burnin_i2ny_0ng" -codec:v h264 -crf 18 -pix_fmt yuv420p -g 1 -y "/data/share/projects/ayon/MovieNight/shot/work/rendering/render/LaEstrategiaDelCaracol_v014/Poster/poster_h264burnin.mp4"
+ffmpeg version 7.1-https://www.martin-riedl.de Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 10 (Debian 10.2.1-6)
+  configuration: --prefix=/home/ffmpegBuild/out --pkg-config-flags=--static --extra-version='https://www.martin-riedl.de' --enable-gray --enable-libxml2 --enable-nonfree --enable-gpl --enable-libfreetype --enable-fontconfig --enable-libharfbuzz --enable-libsnappy --enable-libsrt --enable-libvmaf --enable-libass --enable-libklvanc --enable-libzimg --enable-libzvbi --enable-libaom --enable-libdav1d --enable-libopenh264 --enable-libopenjpeg --enable-librav1e --enable-libsvtav1 --enable-libvpx --enable-libwebp --enable-libx264 --enable-libx265 --enable-libmp3lame --enable-libopus --enable-libvorbis --enable-libtheora --enable-decklink
+  libavutil      59. 39.100 / 59. 39.100
+  libavcodec     61. 19.100 / 61. 19.100
+  libavformat    61.  7.100 / 61.  7.100
+  libavdevice    61.  3.100 / 61.  3.100
+  libavfilter    10.  4.100 / 10.  4.100
+  libswscale      8.  3.100 /  8.  3.100
+  libswresample   5.  3.100 /  5.  3.100
+  libpostproc    58.  3.100 / 58.  3.100
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from '/data/share/projects/ayon/MovieNight/shot/work/rendering/render/LaEstrategiaDelCaracol_v014/Poster/poster_h264.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf61.7.100
+  Duration: 00:00:01.97, start: 0.000000, bitrate: 14079 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(tv, bt709/unknown/unknown, progressive), 810x1200 [SAR 1:1 DAR 27:40], 14075 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+      Metadata:
+        handler_name    : VideoHandler
+        vendor_id       : [0][0][0][0]
+        encoder         : Lavc61.19.100 libx264
+Stream mapping:
+  Stream #0:0 -> #0:0 (h264 (native) -> h264 (libx264))
+Press [q] to stop, [?] for help
+[libx264 @ 0x56a033f42300] using SAR=1/1
+[libx264 @ 0x56a033f42300] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2 AVX512
+[libx264 @ 0x56a033f42300] profile High, level 3.2, 4:2:0, 8-bit
+[libx264 @ 0x56a033f42300] 264 - core 164 - H.264/MPEG-4 AVC codec - Copyleft 2003-2024 - http://www.videolan.org/x264.html - options: cabac=1 ref=1 deblock=1:0:0 analyse=0x3:0x113 me=hex subme=7 psy=1 psy_rd=1.00:0.00 mixed_ref=0 me_range=16 chroma_me=1 trellis=1 8x8dct=1 cqm=0 deadzone=21,11 fast_pskip=1 chroma_qp_offset=-2 threads=12 lookahead_threads=2 sliced_threads=0 nr=0 decimate=1 interlaced=0 bluray_compat=0 constrained_intra=0 bframes=0 weightp=0 keyint=1 keyint_min=1 scenecut=40 intra_refresh=0 rc=crf mbtree=0 crf=18.0 qcomp=0.60 qpmin=0 qpmax=69 qpstep=4 ip_ratio=1.40 aq=1:1.00
+Output #0, mp4, to '/data/share/projects/ayon/MovieNight/shot/work/rendering/render/LaEstrategiaDelCaracol_v014/Poster/poster_h264burnin.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf61.7.100
+  Stream #0:0(und): Video: h264 (avc1 / 0x31637661), yuv420p(tv, bt709/unknown/unknown, progressive), 810x1200 [SAR 1:1 DAR 27:40], q=2-31, 30 fps, 15360 tbn (default)
+      Metadata:
+        handler_name    : VideoHandler
+        vendor_id       : [0][0][0][0]
+        encoder         : Lavc61.19.100 libx264
+      Side data:
+        cpb: bitrate max/min/avg: 0/0/0 buffer size: 0 vbv_delay: N/A
+frame=   26 fps=0.0 q=24.0 size=    1536KiB time=00:00:00.86 bitrate=14519.2kbits/s speed=1.72x    
+[out#0/mp4 @ 0x56a033f47900] video:3595KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: 0.030231%
+frame=   59 fps=0.0 q=-1.0 Lsize=    3596KiB time=00:00:01.96 bitrate=14980.8kbits/s speed=3.12x    
+[libx264 @ 0x56a033f42300] frame I:59    Avg QP:22.68  size: 62391
+[libx264 @ 0x56a033f42300] mb I  I16..4: 31.1% 35.9% 32.9%
+[libx264 @ 0x56a033f42300] 8x8 transform intra:35.9%
+[libx264 @ 0x56a033f42300] coded y,uvDC,uvAC intra: 59.3% 63.7% 36.9%
+[libx264 @ 0x56a033f42300] i16 v,h,dc,p: 71%  8%  2% 19%
+[libx264 @ 0x56a033f42300] i8 v,h,dc,ddl,ddr,vr,hd,vl,hu: 37% 21% 11%  5%  4%  6%  4%  6%  6%
+[libx264 @ 0x56a033f42300] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu: 44% 17%  8%  5%  5%  6%  4%  5%  5%
+[libx264 @ 0x56a033f42300] i8c dc,h,v,p: 41% 16% 34%  9%
+[libx264 @ 0x56a033f42300] kb/s:14973.89
+
+* Burnin script has finished
+
+2026/12/14 08:54:50 INFO:   - { AddonsManager }: [  *** AYON addons initialization.  ] 
+*** WRN: >>> { clockify }: [  Clockify Workspace is not set in settings.  ] 
+  - { AddonsManager }: [  [X] aftereffects (0.3.7)  ] 
+  - { AddonsManager }: [  [X] applications (1.4.6)  ] 
+  - { AddonsManager }: [  [X] ayon_ocio (1.2.2)  ] 
+  - { AddonsManager }: [  [X] ayon_third_party (1.4.0)  ] 
+  - { AddonsManager }: [  [X] blender (1.1.9)  ] 
+  - { AddonsManager }: [  [X] celaction (0.2.5)  ] 
+  - { AddonsManager }: [  [X] cinema4d (0.2.0)  ] 
+  - { AddonsManager }: [  [ ] clockify (0.2.2)  ] 
+  - { AddonsManager }: [  [X] deadline (0.7.3)  ] 
+  - { AddonsManager }: [  [X] djv (1.2.0)  ] 
+  - { AddonsManager }: [  [X] equalizer (0.2.1)  ] 
+  - { AddonsManager }: [  [X] flame (1.4.3)  ] 
+  - { AddonsManager }: [  [X] fusion (0.4.2)  ] 
+  - { AddonsManager }: [  [X] harmony (0.5.4)  ] 
+  - { AddonsManager }: [  [X] hiero (0.6.3)  ] 
+  - { AddonsManager }: [  [X] houdini (0.10.7)  ] 
+  - { AddonsManager }: [  [X] kitsu (1.2.7)  ] 
+  - { AddonsManager }: [  [X] marvelous_designer (1.1.3)  ] 
+  - { AddonsManager }: [  [X] max (0.5.1)  ] 
+  - { AddonsManager }: [  [X] maya (0.6.12)  ] 
+  - { AddonsManager }: [  [X] mocha (1.1.0)  ] 
+  - { AddonsManager }: [  [X] motionbuilder (0.2.1)  ] 
+  - { AddonsManager }: [  [X] nuke (0.4.15)  ] 
+  - { AddonsManager }: [  [X] openrv (1.2.3)  ] 
+  - { AddonsManager }: [  [X] photoshop (0.4.7)  ] 
+  - { AddonsManager }: [  [X] premiere (0.2.3)  ] 
+  - { AddonsManager }: [  [X] resolve (0.6.3)  ] 
+  - { AddonsManager }: [  [X] silhouette (0.2.2)  ] 
+  - { AddonsManager }: [  [X] sitesync (1.3.2)  ] 
+  - { AddonsManager }: [  [X] slack (1.3.1)  ] 
+  - { AddonsManager }: [  [X] substancedesigner (0.2.1)  ] 
+  - { AddonsManager }: [  [X] substancepainter (0.3.6)  ] 
+  - { AddonsManager }: [  [X] timers_manager (0.2.0)  ] 
+  - { AddonsManager }: [  [X] traypublisher (0.4.5)  ] 
+  - { AddonsManager }: [  [X] tvpaint (0.4.3)  ] 
+  - { AddonsManager }: [  [X] unreal (0.4.0)  ] 
+  - { AddonsManager }: [  [X] usd (0.1.9)  ] 
+  - { AddonsManager }: [  [ ] version_control (0.1.0)  ] 
+  - { AddonsManager }: [  [X] zbrush (0.4.1)  ] 
+  - { AddonsManager }: [  Has 37 enabled addons.  ] 
+ffmpeg version 7.1-https://www.martin-riedl.de Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 10 (Debian 10.2.1-6)
+  configuration: --prefix=/home/ffmpegBuild/out --pkg-config-flags=--static --extra-version='https://www.martin-riedl.de' --enable-gray --enable-libxml2 --enable-nonfree --enable-gpl --enable-libfreetype --enable-fontconfig --enable-libharfbuzz --enable-libsnappy --enable-libsrt --enable-libvmaf --enable-libass --enable-libklvanc --enable-libzimg --enable-libzvbi --enable-libaom --enable-libdav1d --enable-libopenh264 --enable-libopenjpeg --enable-librav1e --enable-libsvtav1 --enable-libvpx --enable-libwebp --enable-libx264 --enable-libx265 --enable-libmp3lame --enable-libopus --enable-libvorbis --enable-libtheora --enable-decklink
+  libavutil      59. 39.100 / 59. 39.100
+  libavcodec     61. 19.100 / 61. 19.100
+  libavformat    61.  7.100 / 61.  7.100
+  libavdevice    61.  3.100 / 61.  3.100
+  libavfilter    10.  4.100 / 10.  4.100
+  libswscale      8.  3.100 /  8.  3.100
+  libswresample   5.  3.100 /  5.  3.100
+  libpostproc    58.  3.100 / 58.  3.100
+
+2026/12/14 08:54:50 DEBUG: Files to delete: ['/data/share/projects/ayon/MovieNight/shot/work/rendering/render/LaEstrategiaDelCaracol_v014/Poster/poster_h264.mp4']
+2026/12/14 08:54:50 DEBUG: Removed: "/data/share/projects/ayon/MovieNight/shot/work/rendering/render/LaEstrategiaDelCaracol_v014/Poster/poster_h264.mp4"
+```
+### Fix
+
+Steps performed previously:
+- `sudo chmod 0755 /data/share/tools/AYON-1.6.3-linux-rocky9/lib/library.zip`
+  - [ ] Undone
+    - ```
+      $ stat /data/share/tools/AYON-1.6.3-linux-rocky9/lib/library.zip
+        File: /data/share/tools/AYON-1.6.3-linux-rocky9/lib/library.zip
+        Size: 2434061         Blocks: 4760       IO Block: 4096   regular file
+      Device: 801h/2049d      Inode: 71605391    Links: 1
+      Access: (0644/-rw-r--r--)  Uid: ( 1000/    user)   Gid: (  100/   users)
+      Access: 2026-12-12 09:56:52.694468244 +0000
+      Modify: 2026-06-25 09:52:43.643381400 +0000
+      Change: 2026-10-22 12:20:46.242629873 +0000
+       Birth: 2026-10-22 12:20:45.882624127 +0000
+      ```
+
+Self healed.
+Ayon launched via `ayon-flake-app`.
+
 # Deadline
 
 ## Submit Job
 
 Todo:
 - [ ] investigate `CommandLine` Plugin
-- [ ] investigate `CommandScript` Plugin
+- [x] investigate `CommandScript` Plugin
 - [ ] investigate `Python` Plugin
 
 ### Main Job
@@ -569,6 +781,10 @@ Child JobInfo can then specify:
 #### Render Gif
 
 Ref: [ffmpeg to Gif (Single Pass)](../README.md#single-pass)
+
+Dither comparison:
+- [Methods](../dither-methods)
+- `-sws_dither auto` (the default) seems to result in `ed`
 
 LAN
 
@@ -666,6 +882,12 @@ export PYTHONPATH="/data/share/tools/AYON-deps/addons/core_1.9.12/ayon_core:/dat
 nix run github:michimussato/flake-prod#blender-4-4-3-app -- --background "/data/share/projects/ayon/MovieNight/shot/publish/workfile/workfileRendering/hero/MoN_shot_workfileRendering_hero.blend" --python /data/share/projects/ayon/MovieNight/tmp.3h1RmVXC0Z.py
 
 nix develop github:michimussato/flake-prod#blender-4-4-3-devshell --command fhs
+```
+
+Is this something we want?
+
+```
+--factory-startup
 ```
 
 Testing in Docker
@@ -805,3 +1027,26 @@ nix shell 'nixpkgs#mesa-demos' 'nixpkgs#xvfb-run' --command xvfb-run glxgears
 # which nix-system-graphis
 # prints fps stats
 ```
+
+Ayon Commandline Publishing?
+- https://docs.ayon.dev/ayon-core/1.9.10/autoapi/client/ayon_core/cli.html#client.ayon_core.cli.publish
+- `ayon publish --targets`
+Ayon ReST API Publishing?
+- https://docs.ayon.dev/docs/dev_api_rest
+- https://community.ynput.io/t/ayon-rest-api-guide/1268
+- https://nbviewer.org/gist/MustafaJafar/c35745d064e467e5483912091e0ad912
+
+---
+
+- denoising active
+- output path `$BLEND`
+- Python script has no effect??
+
+Does that mean that we can run a blender 
+command with `--python` ignores everything 
+that comes afterward? Does the order matter?
+Was it a problem that we load the blend file
+inside the Python script BUT ALSO in the 
+command itself?
+
+[flake-command-local]: #flake-command-local
